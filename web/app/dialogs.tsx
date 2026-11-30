@@ -183,8 +183,6 @@ export function LoanDetails({ loan, user, profile, finish }: {
     finally { setBusy(false); }
   }
 
-
-  
   return <div className="stack">
     <div className="detail-line"><Badge value={loan.overdue ? "overdue" : loan.status} /><span>{loan.tag} · {loan.borrower_name}</span></div>
     <dl className="loan-detail">
