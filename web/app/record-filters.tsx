@@ -18,7 +18,7 @@ export function RecordFilters({ activity, role, initialStatus, apply }: {
         if (typeof value === "string" && value.trim()) params.set(key, value.trim());
       }
       apply(params.toString());
-    }}>
+    }}>  
     <label>{activity ? "Event from (UTC)" : "Reservation from"}<input type="date" name="date_from" onChange={event => {
       const end = event.currentTarget.form?.elements.namedItem("date_to") as HTMLInputElement | null;
       if (end) end.min = event.currentTarget.value;
