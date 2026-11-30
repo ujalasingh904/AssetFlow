@@ -2,6 +2,7 @@
 
 import { ArrowLeft, ArrowRight, Camera, Check, ImagePlus, Sparkles, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { FinePanel } from "./billing";
 import { type User } from "@firebase/auth";
 import { api, errorText, title, type Asset, type Draft, type Loan, type Profile } from "./lib";
 
@@ -119,6 +120,8 @@ export function EquipmentDetails({ asset, profile, user, refresh, notify }: {
         <label>Return by<input type="date" name="ends" min={profile.today} defaultValue={profile.today} required /></label>
       </div>
       <label>What do you need it for?<textarea name="purpose" required minLength={3} maxLength={500} placeholder="Describe your intended use" /></label>
+      <div className="notice"><strong>Late return policy</strong><p>A fine of ₹100 per calendar day starts the day after the due date and continues until staff record the return.</p></div>
+      <label className="checkbox"><input type="checkbox" required /> I understand the ₹100-per-day late return charge.</label>
       <button className="primary" disabled={busy}>Submit request <ArrowRight size={17} /></button>
     </form>}
     {requested && <div className="notice success"><Check size={16} /> Request submitted. Follow its status in Loans.</div>}
@@ -188,6 +191,7 @@ export function LoanDetails({ loan, user, profile, finish }: {
       {loan.decision_note && <div><dt>Decision note</dt><dd>{loan.decision_note}</dd></div>}
       {loan.return_note && <div><dt>Return note</dt><dd>{loan.return_note}</dd></div>}
     </dl>
+    {(loan.status === "checked_out" || loan.status === "returned") && <FinePanel key={loan.id} loanId={loan.id} user={user} profile={profile} />}
     {problem && <div className="notice error" role="alert">{problem}</div>}
     {actions.length > 0 && <label>{actions.includes("return") ? "Return condition and notes" : "Decision note (required to reject)"}
       <textarea value={note} onChange={event => setNote(event.target.value)} maxLength={1500} /></label>}

@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 from pydantic import Field
 from sqlalchemy.exc import OperationalError
 
+from billing import router as billing_router
 from assistant import router as assistant_router
 from db import engine, event, one, query, rows
 from identity import require_role
@@ -119,4 +120,5 @@ def activity(user: User, offset: int = Query(0, ge=0), date_from: date | None = 
 
 app.include_router(inventory_router)
 app.include_router(lending_router)
+app.include_router(billing_router)
 app.include_router(assistant_router)

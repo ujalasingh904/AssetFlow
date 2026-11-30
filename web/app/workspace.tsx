@@ -11,6 +11,7 @@ import {
   api, dateLabel, errorText, title, type Activity, type Asset, type Loan, type Member, type Page, type Profile, type Stats,
 } from "./lib";
 import { RecordFilters } from "./record-filters";
+import { NotificationCenter } from "./billing";
 import { Brand } from "./sign-in";
 
 const tabs = [
@@ -208,6 +209,7 @@ export function Workspace({ auth, user }: { auth: Auth; user: User }) {
             <button className="primary" onClick={() => setView({ kind: "edit" })}><Plus size={18} /> Add equipment</button>}
           {staff && tab === "Loans" && <button className="secondary" onClick={() => void exportCsv()}><ArrowDownToLine size={17} /> Export CSV</button>}
         </header>
+        <NotificationCenter user={user} profile={profile} />
 
         {(fetchIssue || actionIssue) && <div className="notice error" role="alert">
           {fetchIssue || actionIssue}
