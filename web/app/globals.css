@@ -264,3 +264,9 @@ dialog::backdrop { background: #102826a6; }
 .record-filters label { display: grid; gap: 5px; min-width: 0; }
 .record-filters input, .record-filters select { width: 100%; min-width: 0; }
 .record-filters .inline-actions { grid-column: 1 / -1; flex-wrap: wrap; }
+
+.activity-list li.notification-unread { background: #edf8f4; border-inline-start: 3px solid #087769; }
+.notification-label { display: block; color: #075e54; font-size: .78rem; font-weight: 700; }
+@media (max-width: 520px) {
+  .sidebar nav { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

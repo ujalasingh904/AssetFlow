@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Activity as ActivityIcon, ArrowDownToLine, ArrowDownRight, ArrowRight, ArrowUpRight, Box, CalendarDays,
+  Activity as ActivityIcon, ArrowDownToLine, ArrowDownRight, ArrowRight, ArrowUpRight, Bell, Box, CalendarDays,
   Camera, CircleAlert, ClipboardList, Grid2X2, LoaderCircle, LogOut, PackageCheck, Plus, Search, Users, Wrench,
 } from "lucide-react";
 import { signOut, type Auth, type User } from "@firebase/auth";
@@ -17,7 +17,7 @@ import { Brand } from "./sign-in";
 const tabs = [
   { name: "Overview", icon: Grid2X2 }, { name: "Equipment", icon: Box },
   { name: "Loans", icon: ClipboardList }, { name: "Activity", icon: ActivityIcon },
-  { name: "Members", icon: Users },
+  { name: "Members", icon: Users }, { name: "Notifications", icon: Bell },
 ] as const;
 type Tab = typeof tabs[number]["name"];
 type View = { kind: "equipment"; asset: Asset } | { kind: "edit"; asset?: Asset } | { kind: "loan"; loan: Loan };
@@ -93,7 +93,7 @@ export function Workspace({ auth, user }: { auth: Auth; user: User }) {
     } else if (tab === "Activity") {
       const data = await api<Page<Activity>>(user, "/activity?" + records, config);
       if (!signal?.aborted) setActivity(data);
-    } else {
+    } else if (tab === "Members") {
       const data = await api<Page<Member>>(user, "/members?" + params, config);
       if (!signal?.aborted) setMembers(data);
     }
@@ -162,7 +162,7 @@ export function Workspace({ auth, user }: { auth: Auth; user: User }) {
   ];
   const headings: Record<Tab, string> = {
     Overview: "Workspace overview", Equipment: "Equipment catalog", Loans: staff ? "Loans & requests" : "My loans",
-    Activity: "Activity history", Members: "Workspace members",
+    Activity: "Activity history", Members: "Workspace members", Notifications: "Notifications",
   };
 
   const recordFilters = <RecordFilters key={navigation} activity={tab === "Activity"} role={profile.role}
@@ -203,13 +203,19 @@ export function Workspace({ auth, user }: { auth: Auth; user: User }) {
           <div><h1>{headings[tab]}</h1><p>{tab === "Overview" ? "Track equipment, reservations, and returns in one place."
             : tab === "Equipment" ? "Browse equipment by name, asset tag, category, or location."
             : tab === "Loans" ? "Review requests and track the status of each loan."
+            : tab === "Notifications" ? "Open a notification to see the related loan."
             : tab === "Members" ? "Manage staff access for verified accounts."
             : "Review lending and inventory updates."}</p></div>
           {admin && (tab === "Overview" || tab === "Equipment") &&
             <button className="primary" onClick={() => setView({ kind: "edit" })}><Plus size={18} /> Add equipment</button>}
           {staff && tab === "Loans" && <button className="secondary" onClick={() => void exportCsv()}><ArrowDownToLine size={17} /> Export CSV</button>}
         </header>
-        <NotificationCenter user={user} profile={profile} />
+        {tab === "Notifications" && <NotificationCenter user={user} onOpenLoan={async id => {
+          const page = await api<Page<Loan>>(user, "/loans?loan_id=" + id);
+          const loan = page.items.find(item => item.id === id);
+          if (!loan) throw new Error("Loan is no longer available.");
+          setView({ kind: "loan", loan });
+        }} />}
 
         {(fetchIssue || actionIssue) && <div className="notice error" role="alert">
           {fetchIssue || actionIssue}

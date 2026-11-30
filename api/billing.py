@@ -182,11 +182,8 @@ def review(loan_id: int, data: Review, user: User):
     return {"ok": True}
 
 
-@router.get("/notifications")
-def notifications(user: User, offset: int = Query(0, ge=0)):
-    with engine().connect() as db:
-        items = rows(db, """
-            WITH visible AS (
+NOTICE_QUERY = """
+WITH visible AS (
                 SELECT l.*, a.name AS asset, m.name AS borrower FROM loans l
                 JOIN assets a ON a.id=l.asset_id JOIN members m ON m.uid=l.borrower_uid
                 WHERE :staff OR l.borrower_uid=:uid
@@ -195,6 +192,10 @@ def notifications(user: User, offset: int = Query(0, ge=0)):
                        e.created_at AS at, e.id AS source
                 FROM visible l JOIN events e ON e.loan_id=l.id
                 WHERE e.action='approve' AND l.borrower_uid=:uid
+                UNION ALL
+                SELECT l.id,l.asset,l.borrower,'Equipment requested',e.created_at,e.id
+                FROM visible l JOIN events e ON e.loan_id=l.id
+                WHERE :staff AND e.action='request_submitted'
                 UNION ALL
                 SELECT l.id,l.asset,l.borrower,'Loan became overdue',
                        ((l.ends+1)::timestamp AT TIME ZONE :zone),l.id FROM visible l
@@ -210,6 +211,41 @@ def notifications(user: User, offset: int = Query(0, ge=0)):
                 UNION ALL
                 SELECT l.id,l.asset,l.borrower,'Razorpay test payment received',p.completed_at,p.id
                 FROM visible l JOIN fine_payments p ON p.loan_id=l.id WHERE p.state='paid'
-            ) SELECT * FROM notices ORDER BY at DESC, kind, source DESC LIMIT 31 OFFSET :offset
-        """, staff=user["role"] in {"admin", "staff"}, uid=user["uid"], today=today(), zone=zone(), offset=offset)
-    return {"items": items[:30], "more": len(items)>30}
+            )
+"""
+
+
+def notice_params(user):
+    return dict(staff=user["role"] in {"admin", "staff"}, uid=user["uid"], today=today(), zone=zone())
+
+
+@router.get("/notifications")
+def notifications(user: User, offset: int = Query(0, ge=0)):
+    with engine().connect() as db:
+        items = rows(db, NOTICE_QUERY + """
+            SELECT n.*, r.uid IS NULL AS unread
+            FROM notices n LEFT JOIN notification_reads r
+              ON r.uid=:uid AND r.kind=n.kind AND r.source=n.source
+            ORDER BY n.at DESC, n.kind, n.source DESC LIMIT 31 OFFSET :offset
+        """, offset=offset, **notice_params(user))
+    return {"items": items[:30], "more": len(items) > 30}
+
+
+class OpenNotice(Input):
+    kind: str = Field(min_length=1, max_length=64)
+    source: int = Field(gt=0)
+
+
+@router.post("/notifications/open")
+def open_notice(data: OpenNotice, user: User):
+    with engine().begin() as db:
+        notice = one(db, NOTICE_QUERY + """
+            SELECT id FROM notices WHERE kind=:kind AND source=:source
+        """, **data.model_dump(), **notice_params(user))
+        if not notice:
+            raise HTTPException(404, "Notification not found.")
+        query(db, """
+            INSERT INTO notification_reads (uid, kind, source)
+            VALUES (:uid, :kind, :source) ON CONFLICT DO NOTHING
+        """, uid=user["uid"], **data.model_dump())
+    return {"ok": True}

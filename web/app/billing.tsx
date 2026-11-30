@@ -11,7 +11,7 @@ type Bill = {
   enabled: boolean; payments: Payment[];
   waiver: { amount_rupees: number; reason: string; state: string } | null;
 };
-type Notice = { id: number; asset: string; borrower: string; kind: string; at: string; source: number };
+type Notice = { unread: boolean; id: number; asset: string; borrower: string; kind: string; at: string; source: number };
 const money = (n: number) => "₹" + n.toLocaleString("en-IN");
 
 export function FinePanel({ user, profile, loanId }: Props & { loanId: number }) {
@@ -82,15 +82,13 @@ export function FinePanel({ user, profile, loanId }: Props & { loanId: number })
   </section>;
 }
 
-export function NotificationCenter({ user, profile }: Props) {
-  const [open, setOpen] = useState(false);
+export function NotificationCenter({ user, onOpenLoan }: { user: User; onOpenLoan: (id: number) => Promise<void> }) {
   const [offset, setOffset] = useState(0);
   const [page, setPage] = useState<{items: Notice[]; more: boolean}>();
-  const [selected, setSelected] = useState<number>();
+  const [opening, setOpening] = useState(false);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
   useEffect(() => {
-    if (!open) return;
     const controller = new AbortController();
     async function load() {
       try {
@@ -101,25 +99,37 @@ export function NotificationCenter({ user, profile }: Props) {
     void load();
     const timer = window.setInterval(() => { if (!document.hidden) void load(); }, 60000);
     return () => { controller.abort(); window.clearInterval(timer); };
-  }, [open, user, offset, revision]);
-  function navigate(n: number) { setPage(undefined); setSelected(undefined); setOffset(n); }
-  return <section className="group" aria-label="Notifications">
-    <button className="secondary" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Close notifications" : "Notifications"}</button>
-    {open && <div className="sub-panel stack"><div className="section-title"><h2>Notifications</h2>
+  }, [user, offset, revision]);
+  function navigate(n: number) { setPage(undefined); setOffset(n); }
+  async function openNotice(notice: Notice) {
+    setOpening(true);
+    try {
+      await onOpenLoan(notice.id);
+      if (notice.unread) {
+        await api(user, "/billing/notifications/open", {
+          method: "POST", body: JSON.stringify({ kind: notice.kind, source: notice.source }),
+        });
+        setPage(current => current && ({ ...current, items: current.items.map(item =>
+          item.kind === notice.kind && item.source === notice.source ? { ...item, unread: false } : item
+        ) }));
+        setRevision(value => value + 1);
+      }
+    } catch (e) { setError(errorText(e)); }
+    finally { setOpening(false); }
+  }
+  return <section className="group stack" aria-label="Notifications">
+    <div className="section-title"><h2>Inbox</h2>
       <button className="text-button" onClick={() => setRevision(n => n+1)}>Refresh</button></div>
       {error && <p role="alert" className="notice error">{error}</p>}
       {!page && !error && <p>Loading notifications…</p>}
       {page?.items.length === 0 && <p>No notifications yet.</p>}
-      {selected !== undefined && <div className="stack"><strong>Loan #{selected}</strong>
-        <FinePanel key={selected} loanId={selected} user={user} profile={profile}/></div>}
-      <ul className="activity-list">{page?.items.map(n => <li key={n.kind + n.source}><div>
+      <ul className="activity-list">{page?.items.map(n => <li key={n.kind + n.source} className={n.unread ? "notification-unread" : undefined}><div>
+        {n.unread && <span className="notification-label">New notification</span>}
         <strong>{n.kind} · {n.asset}</strong><small>Loan #{n.id} · {n.borrower} · {new Date(n.at).toLocaleString()}</small>
-        <button className="text-button" onClick={() => setSelected(n.id)}>
-          {profile.role === "admin" && n.kind === "Waiver requested" ? "Review waiver" : "View loan balance"}</button>
+        <button className="text-button" disabled={opening} onClick={() => void openNotice(n)}>Open notification</button>
       </div></li>)}</ul>
       {(offset > 0 || page?.more) && <div className="inline-actions">
         <button className="secondary" disabled={!offset} onClick={() => navigate(Math.max(0, offset-30))}>Previous</button>
         <button className="secondary" disabled={!page?.more} onClick={() => navigate(offset+30)}>Next</button></div>}
-    </div>}
   </section>;
 }
