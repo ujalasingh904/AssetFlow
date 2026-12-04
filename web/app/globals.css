@@ -306,7 +306,7 @@ dialog::backdrop { background: #102826a6; }
   .equipment-toolbar > .toolbar > label, .equipment-toolbar .search { width: 100%; }
 }
 
-.equipment-chat { display: grid; grid-template-rows: auto minmax(280px, 1fr) auto; width: min(100%, 900px); min-height: min(72dvh, 760px); overflow: hidden; border: 1px solid var(--line); border-radius: 17px; background: var(--paper); box-shadow: 0 8px 28px #17372e0b; }
+.equipment-chat { display: grid; grid-template-rows: auto minmax(280px, 1fr) auto; width: 100%; min-height: min(72dvh, 760px); overflow: hidden; border: 1px solid var(--line); border-radius: 17px; background: var(--paper); box-shadow: 0 8px 28px #17372e0b; }
 .equipment-chat-header { display: flex; align-items: center; gap: 11px; padding: 15px 18px; border-bottom: 1px solid var(--line); background: linear-gradient(110deg, #f1faf6, #fff 68%); }
 .equipment-chat-mark, .chat-welcome-icon { display: grid; width: 40px; height: 40px; flex: 0 0 auto; place-items: center; color: var(--teal); background: var(--teal-pale); border: 1px solid #cce7dd; border-radius: 13px; }
 .equipment-chat-header h2 { font-size: 1rem; letter-spacing: -.02em; }
