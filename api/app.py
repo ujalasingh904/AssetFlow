@@ -51,7 +51,7 @@ def health():
 def profile(user: User):
     return {
         "uid": user["uid"], "email": user["email"], "name": user["name"], "role": user["role"],
-        "today": today(), "photo_url": user.get("avatar_url") or user.get("google_photo_url"),
+        "today": today(), "photo_url": user.get("avatar_url") or user.get("google_photo_url"),\n        "has_custom_avatar": bool(user.get("avatar_public_id")),
         "ai_enabled": bool(os.getenv("GEMINI_API_KEY") and os.getenv("GEMINI_MODEL")),
     }
 
