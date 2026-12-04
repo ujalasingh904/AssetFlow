@@ -12,7 +12,8 @@ from billing import router as billing_router
 from assistant import router as assistant_router
 from db import engine, event, one, query, rows
 from identity import delete_firebase_user, require_role
-from inventory import User, router as inventory_router
+from inventory import User, delete_photo_object, router as inventory_router
+from profile import router as profile_router
 from lending import router as lending_router
 from settings import Input, missing, today
 
@@ -48,7 +49,34 @@ def health():
 
 @app.get("/me")
 def profile(user: User):
-    return {**user, "today": today(), "ai_enabled": bool(os.getenv("GEMINI_API_KEY") and os.getenv("GEMINI_MODEL"))}
+    return {
+        "uid": user["uid"], "email": user["email"], "name": user["name"], "role": user["role"],
+        "today": today(), "photo_url": user.get("avatar_url") or user.get("google_photo_url"),
+        "ai_enabled": bool(os.getenv("GEMINI_API_KEY") and os.getenv("GEMINI_MODEL")),
+    }
+
+
+@app.delete("/me")
+def delete_my_account(user: User):
+    delete_firebase_user(user["uid"])
+    with engine().begin() as db:
+        member = one(db, """
+            SELECT avatar_public_id FROM members WHERE uid=:uid AND deleted_at IS NULL FOR UPDATE
+        """, uid=user["uid"])
+        if not member:
+            missing("Account")
+        query(db, """
+            UPDATE members SET deleted_at=now(), email='', name='Deleted member', role='borrower',
+                avatar_public_id=NULL, avatar_url=NULL WHERE uid=:uid
+        """, uid=user["uid"])
+        if member["avatar_public_id"]:
+            query(db, "INSERT INTO photo_cleanup VALUES (:id) ON CONFLICT DO NOTHING",
+                  id=member["avatar_public_id"])
+        event(db, user, "account_deleted", detail=user["uid"])
+    if member["avatar_public_id"] and delete_photo_object(member["avatar_public_id"]):
+        with engine().begin() as db:
+            query(db, "DELETE FROM photo_cleanup WHERE public_id=:id", id=member["avatar_public_id"])
+    return {"ok": True}
 
 
 class MemberRole(Input):
@@ -143,3 +171,4 @@ app.include_router(inventory_router)
 app.include_router(lending_router)
 app.include_router(billing_router)
 app.include_router(assistant_router)
+app.include_router(profile_router)
