@@ -13,7 +13,7 @@ from assistant import router as assistant_router
 from db import engine, event, one, query, rows
 from identity import delete_firebase_user, require_role
 from inventory import User, delete_photo_object, router as inventory_router
-from profile import router as profile_router
+from account import router as profile_router
 from lending import router as lending_router
 from settings import Input, missing, today
 
