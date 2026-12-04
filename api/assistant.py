@@ -20,12 +20,13 @@ class DraftInput(Input):
     symptom: str = Field(min_length=12, max_length=600)
 
 
-def generate(user, instruction, source, schema):
+def generate(user, instruction, source, schema, sensitive_text=None):
     key = os.getenv("GEMINI_API_KEY")
     model = os.getenv("GEMINI_MODEL", "")
     if not key or not re.fullmatch(r"[a-zA-Z0-9._-]+", model):
         raise HTTPException(503, "Gemini is unavailable. You can continue without AI.")
-    if re.search(r"\b[^\s@]+@[^\s@]+\.[a-z]{2,}\b|\+?\d[\d ()-]{7,}\d", source, re.I):
+    privacy_text = source if sensitive_text is None else sensitive_text
+    if re.search(r"\b[^\s@]+@[^\s@]+\.[a-z]{2,}\b|\+?\d[\d ()-]{7,}\d", privacy_text, re.I):
         raise HTTPException(422, "Remove contact details before requesting a draft.")
     with engine().begin() as db:
         for bucket, limit in (("all", 25), ("user:" + user["uid"], 5)):
@@ -184,7 +185,10 @@ def equipment_matches(data: FinderInput, user: User):
                       "when relevant and explain the fit using catalog facts. Use exact listed IDs. Never "
                       "invent features or claim current availability, approval, or reservation. If there is "
                       "no relevant item, return an empty items list. Keep a professional, friendly tone.",
-                      json.dumps(source, ensure_ascii=False), ChatDraft)
+                      json.dumps(source, ensure_ascii=False), ChatDraft,
+                      sensitive_text="\\n".join(
+                          [data.message, *(turn.content for turn in data.history if turn.role == "user")]
+                      ))
     by_id = {item["id"]: item for item in candidates}
     recommendations = []
     for match in result.items:
