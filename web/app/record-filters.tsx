@@ -9,7 +9,7 @@ const inventoryEvents = ["equipment_created", "equipment_updated", "publish", "u
 export function RecordFilters({ activity, role, initialStatus, apply }: {
   activity: boolean; role: Role; initialStatus: string; apply: (query: string) => void;
 }) {
-  const actions = [...loanEvents, ...(role !== "borrower" ? inventoryEvents : []), ...(role === "admin" ? ["role_updated"] : [])];
+  const actions = [...loanEvents, ...(role !== "borrower" ? inventoryEvents : []), ...(role === "admin" ? ["role_updated", "member_deleted"] : [])];
   return <form className="record-filters" aria-label={activity ? "Activity filters" : "Loan filters"}
     onSubmit={event => {
       event.preventDefault();

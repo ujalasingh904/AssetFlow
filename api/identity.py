@@ -42,15 +42,31 @@ def current_user(token: HTTPAuthorizationCredentials | None = Security(bearer)):
     params = {"uid": claims["uid"], "email": claims["email"], "name": claims.get("name") or claims["email"].split("@")[0]}
     with engine().begin() as db:
         member = one(db, "SELECT * FROM members WHERE uid=:uid", uid=params["uid"])
+        if member and member["deleted_at"] is not None:
+            raise HTTPException(401, "This account has been deleted.")
         if member and all(member[key] == value for key, value in params.items()):
             return member
-        return one(db, """ 
+        member = one(db, """
             INSERT INTO members (uid, email, name) VALUES (:uid, :email, :name)
             ON CONFLICT (uid) DO UPDATE SET email=excluded.email, name=excluded.name
+            WHERE members.deleted_at IS NULL
             RETURNING *
         """, **params)
+        if not member:
+            raise HTTPException(401, "This account has been deleted.")
+        return member
 
 
 def require_role(user, *roles):
     if user["role"] not in roles:
         raise HTTPException(403, "You do not have permission for this action.")
+
+
+def delete_firebase_user(uid):
+    try:
+        auth.delete_user(uid, app=firebase_app())
+    except auth.UserNotFoundError:
+        # A retry may arrive after Firebase succeeded but the database commit failed.
+        pass
+    except (ValueError, KeyError, firebase_admin.exceptions.FirebaseError):
+        raise HTTPException(503, "Firebase deletion could not be confirmed. Retry the deletion.") from None

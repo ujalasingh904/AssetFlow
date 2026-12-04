@@ -288,14 +288,25 @@ export function Workspace({ auth, user }: { auth: Auth; user: User }) {
           {busy ? <Loading /> : memberPage.items.length ? <div className="table-wrap"><table>
             <thead><tr><th>Member</th><th>Role</th><th><span className="sr-only">Action</span></th></tr></thead>
             <tbody>{memberPage.items.map(member => <tr key={member.uid}><td data-label="Member"><strong>{member.name}</strong><small>{member.email}</small></td>
-              <td data-label="Role">{title(member.role)}</td><td>{member.role !== "admin" && <button className="secondary" disabled={Boolean(changingRole)} onClick={async () => {
+              <td data-label="Role">{title(member.role)}</td><td>{member.role !== "admin" && <div className="inline-actions"><button className="secondary" disabled={Boolean(changingRole)} onClick={async () => {
                 setChangingRole(member.uid); setActionIssue("");
                 try {
                   await api(user, `/members/${encodeURIComponent(member.uid)}/role`, { method: "PATCH", body: JSON.stringify({ role: member.role === "staff" ? "borrower" : "staff" }) });
                   setToast("Member role updated.");
                   await loadData();
                 } catch (error) { setActionIssue(errorText(error)); } finally { setChangingRole(undefined); }
-              }}>{changingRole === member.uid ? "Saving…" : member.role === "staff" ? "Remove staff access" : "Grant staff access"}</button>}</td>
+              }}>{changingRole === member.uid ? "Saving…" : member.role === "staff" ? "Remove staff access" : "Grant staff access"}</button>
+                <button className="secondary danger" disabled={Boolean(changingRole)} onClick={async () => {
+                  if (!window.confirm(`Permanently delete ${member.name} (${member.email})? This removes their sign-in account. Existing loans, fines and history will remain. This cannot be undone.`)) return;
+                  setChangingRole(member.uid); setActionIssue("");
+                  try {
+                    await api(user, `/members/${encodeURIComponent(member.uid)}`, { method: "DELETE" });
+                    setToast("Account deleted.");
+                    if (memberPage.items.length === 1 && offset > 0) setOffset(offset - 50);
+                    else await loadData();
+                  } catch (error) { setActionIssue(errorText(error)); }
+                  finally { setChangingRole(undefined); }
+                }}>Delete account</button></div>}</td>
             </tr>)}</tbody>
           </table></div> : <Empty title="No matching members" message="Accounts appear here after verified users sign in." />}
           {!busy && <Pager offset={offset} more={memberPage.more} setOffset={setOffset} />}

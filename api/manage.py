@@ -6,7 +6,7 @@ from inventory import delete_photo_object
 
 def make_admin(uid):
     with engine().begin() as db:
-        updated = query(db, "UPDATE members SET role='admin' WHERE uid=:uid RETURNING uid", uid=uid).first()
+        updated = query(db, "UPDATE members SET role='admin' WHERE uid=:uid AND deleted_at IS NULL RETURNING uid", uid=uid).first()
         if not updated:
             raise SystemExit("No matching UID. First sign in to AssetFlow with that verified Firebase user.")
     print("Admin role granted.")

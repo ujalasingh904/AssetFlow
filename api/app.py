@@ -11,7 +11,7 @@ from sqlalchemy.exc import OperationalError
 from billing import router as billing_router
 from assistant import router as assistant_router
 from db import engine, event, one, query, rows
-from identity import require_role
+from identity import delete_firebase_user, require_role
 from inventory import User, router as inventory_router
 from lending import router as lending_router
 from settings import Input, missing, today
@@ -60,7 +60,7 @@ def members(user: User, offset: int = Query(0, ge=0), search: str = Query("", ma
     require_role(user, "admin")
     with engine().connect() as db:
         people = rows(db, """
-            SELECT * FROM members WHERE email ILIKE :search OR name ILIKE :search
+            SELECT * FROM members WHERE deleted_at IS NULL AND (email ILIKE :search OR name ILIKE :search)
             ORDER BY email, uid LIMIT 51 OFFSET :offset
         """, offset=offset, search=f"%{search.strip()}%")
     return {"items": people[:50], "more": len(people) > 50}
@@ -70,13 +70,34 @@ def members(user: User, offset: int = Query(0, ge=0), search: str = Query("", ma
 def update_role(uid: str, data: MemberRole, user: User):
     require_role(user, "admin")
     with engine().begin() as db:
-        person = one(db, "SELECT * FROM members WHERE uid=:uid FOR UPDATE", uid=uid)
+        person = one(db, "SELECT * FROM members WHERE uid=:uid AND deleted_at IS NULL FOR UPDATE", uid=uid)
         if not person:
             missing("Member")
         if person["role"] == "admin":
             raise HTTPException(409, "Admin roles are managed by the database operator.")
         query(db, "UPDATE members SET role=:role WHERE uid=:uid", role=data.role, uid=uid)
         event(db, user, "role_updated", detail=f"{uid}: {data.role}")
+    return {"ok": True}
+
+
+@app.delete("/members/{uid}")
+def delete_member(uid: str, user: User):
+    require_role(user, "admin")
+    if uid == user["uid"]:
+        raise HTTPException(403, "You cannot delete your own account.")
+    with engine().begin() as db:
+        person = one(db, "SELECT role, deleted_at FROM members WHERE uid=:uid FOR UPDATE", uid=uid)
+        if not person:
+            missing("Member")
+        if person["role"] == "admin":
+            raise HTTPException(403, "Admin accounts cannot be deleted here.")
+        if person["deleted_at"] is None:
+            delete_firebase_user(uid)
+            query(db, """
+                UPDATE members SET deleted_at=now(), email='', name='Deleted member', role='borrower'
+                WHERE uid=:uid
+            """, uid=uid)
+            event(db, user, "member_deleted", detail=uid)
     return {"ok": True}
 
 
@@ -91,7 +112,7 @@ def activity(user: User, offset: int = Query(0, ge=0), date_from: date | None = 
         SELECT e.id, e.action, e.detail, e.created_at, e.loan_id, a.name AS asset_name, m.name AS actor
         FROM events e JOIN members m ON m.uid=e.actor_uid
         LEFT JOIN assets a ON a.id=e.asset_id LEFT JOIN loans l ON l.id=e.loan_id
-        WHERE (:admin OR (:staff AND e.action <> 'role_updated') OR l.borrower_uid=:uid)
+        WHERE (:admin OR (:staff AND e.action NOT IN ('role_updated', 'member_deleted')) OR l.borrower_uid=:uid)
     """
     params = dict(admin=user["role"] == "admin", staff=user["role"] == "staff", uid=user["uid"], offset=offset)
     if date_from:
