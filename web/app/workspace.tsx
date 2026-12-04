@@ -2,7 +2,7 @@
 
 import {
   Activity as ActivityIcon, ArrowDownToLine, ArrowDownRight, ArrowRight, ArrowUpRight, Bell, Box, CalendarDays, MessageCircle,
-  Camera, CircleAlert, ClipboardList, Grid2X2, LoaderCircle, LogOut, PackageCheck, Plus, Search, Users, Wrench, Trash2, TriangleAlert,
+  Camera, CircleAlert, ClipboardList, Grid2X2, LoaderCircle, LogOut, PackageCheck, Plus, Search, Users, Wrench, Trash2, TriangleAlert, Menu, X,
 } from "lucide-react";
 import { signOut, type Auth, type User } from "@firebase/auth";
 import { useCallback, useEffect, useState } from "react";
@@ -14,6 +14,7 @@ import { AiAssist, EquipmentChat } from "./ai-assist";
 import { RecordFilters } from "./record-filters";
 import { NotificationCenter } from "./billing";
 import { Brand } from "./sign-in";
+import { ProfileSettings } from "./profile-settings";
 
 const tabs = [
   { name: "Overview", icon: Grid2X2 }, { name: "Equipment", icon: Box },
@@ -70,6 +71,8 @@ export function Workspace({ auth, user }: { auth: Auth; user: User }) {
   const [actionIssue, setActionIssue] = useState("");
   const [changingRole, setChangingRole] = useState<string>();
   const [deleteTarget, setDeleteTarget] = useState<Member>();
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const staff = profile?.role === "staff" || profile?.role === "admin";
   const admin = profile?.role === "admin";
 
@@ -122,7 +125,7 @@ export function Workspace({ auth, user }: { auth: Auth; user: User }) {
   }, [toast]);
 
   function navigate(next: Tab, nextFilter = "") {
-    setBusy(true); setSearch(""); setFilter(nextFilter); setOffset(0); setActionIssue("");
+    setBusy(true); setSearch(""); setFilter(nextFilter); setOffset(0); setActionIssue(""); setMobileMenuOpen(false);
     setRecordQuery(next === "Loans" && nextFilter ? new URLSearchParams({ status: nextFilter }).toString() : "");
     setNavigation(value => value + 1);
     setTab(next);
@@ -187,12 +190,19 @@ export function Workspace({ auth, user }: { auth: Auth; user: User }) {
   return <div className="shell">
     <aside className="sidebar">
       <Brand />
-      <nav aria-label="Workspace">{tabs.filter(item => item.name !== "Members" || admin).map(({ name, icon: Icon }) =>
+      <nav className={mobileMenuOpen ? "mobile-nav-open" : ""} aria-label="Workspace">{tabs.filter(item => item.name !== "Members" || admin).map(({ name, icon: Icon }) =>
         <button key={name} className={tab === name ? "selected" : ""} aria-current={tab === name ? "page" : undefined}
           onClick={() => navigate(name)}><Icon size={19} />{name}</button>)}</nav>
       <div className="side-bottom">
-        <div className="account"><span className="avatar">{profile.name.slice(0, 2).toUpperCase()}</span>
+        <div className="account">
+          <button className="avatar" aria-label="Open profile" title="Profile" onClick={() => setProfileOpen(true)}>
+            {profile.photo_url ? <img src={profile.photo_url} alt="" referrerPolicy="no-referrer" /> : profile.name.slice(0, 2).toUpperCase()}
+          </button>
           <div><strong>{profile.name}</strong><small>{title(profile.role)}</small></div>
+          <button className="icon-button mobile-menu-toggle" aria-label={mobileMenuOpen ? "Close navigation" : "Open navigation"}
+            aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(value => !value)}>
+            {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
           <button className="icon-button" aria-label="Sign out" onClick={() => void signOut(auth).catch(error => setActionIssue(errorText(error)))}><LogOut size={18} /></button>
         </div>
       </div>
@@ -335,6 +345,13 @@ export function Workspace({ auth, user }: { auth: Auth; user: User }) {
       </div>
     </Dialog>}
 
+    {profileOpen && <Dialog close={() => setProfileOpen(false)} title="Your profile">
+      <ProfileSettings auth={auth} user={user} profile={profile}
+        onPhotoChange={(photo_url, has_custom_avatar) => setProfile(current => current
+          ? { ...current, photo_url, has_custom_avatar } : current)}
+        onDeleted={() => setProfileOpen(false)} onClose={() => setProfileOpen(false)} />
+    </Dialog>}
+
     {view && <Dialog close={() => setView(undefined)} title={view.kind === "loan" ? view.loan.asset_name
       : view.kind === "edit" ? view.asset ? "Edit equipment" : "Add equipment" : view.asset.name}>
       {view.kind === "edit" && <EditEquipment aiEnabled={profile.ai_enabled} asset={view.asset} user={user} saved={async id => {
@@ -344,7 +361,11 @@ export function Workspace({ auth, user }: { auth: Auth; user: User }) {
       {view.kind === "equipment" && <>
         {admin && <button className="text-button edit-link" onClick={() => setView({ kind: "edit", asset: view.asset })}>Edit equipment</button>}
         <EquipmentDetails key={view.asset.id} asset={view.asset} profile={profile} user={user}
-          refresh={() => refreshAsset(view.asset.id)} notify={setToast} />
+          refresh={() => refreshAsset(view.asset.id)} notify={setToast} onDelete={async () => {
+            await api(user, `/assets/${view.asset.id}`, { method: "DELETE" });
+            setView(undefined); setToast("Equipment deleted.");
+            await loadData();
+          }} />
       </>}
       {view.kind === "loan" && <LoanDetails key={view.loan.id} loan={view.loan} profile={profile} user={user} finish={async message => {
         setView(undefined); setToast(message);
