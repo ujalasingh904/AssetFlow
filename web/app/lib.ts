@@ -52,7 +52,7 @@ export async function api<T>(user: User, path: string, init: RequestInit = {}): 
 
 export type Role = "borrower" | "staff" | "admin";
 export type Member = { uid: string; name: string; email: string; role: Role };
-export type Profile = Member & { today: string; ai_enabled: boolean; photo_url: string | null };
+export type Profile = Member & { today: string; ai_enabled: boolean; photo_url: string | null; has_custom_avatar: boolean };
 export type Photo = { id: number; url: string };
 export type Asset = {
   id: number; tag: string; name: string; category: string; location: string;
