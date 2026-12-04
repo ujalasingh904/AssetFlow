@@ -226,6 +226,7 @@ def notifications(user: User, offset: int = Query(0, ge=0)):
             SELECT n.*, r.uid IS NULL AS unread
             FROM notices n LEFT JOIN notification_reads r
               ON r.uid=:uid AND r.kind=n.kind AND r.source=n.source
+            WHERE r.opened_at IS NULL OR r.opened_at > now() - interval '24 hours'
             ORDER BY n.at DESC, n.kind, n.source DESC LIMIT 31 OFFSET :offset
         """, offset=offset, **notice_params(user))
     return {"items": items[:30], "more": len(items) > 30}
