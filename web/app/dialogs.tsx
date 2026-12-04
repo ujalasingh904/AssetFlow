@@ -160,7 +160,8 @@ export function EditEquipment({ asset, user, aiEnabled, saved }: { aiEnabled: bo
 
 export function LoanDetails({ loan, user, profile, finish }: {
   loan: Loan; user: User; profile: Profile; finish: (message: string) => Promise<void>;
-}) {
+}) 
+{
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
