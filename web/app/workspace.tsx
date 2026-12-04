@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  Activity as ActivityIcon, ArrowDownToLine, ArrowDownRight, ArrowRight, ArrowUpRight, Bell, Box, CalendarDays,
+  Activity as ActivityIcon, ArrowDownToLine, ArrowDownRight, ArrowRight, ArrowUpRight, Bell, Box, CalendarDays, MessageCircle,
   Camera, CircleAlert, ClipboardList, Grid2X2, LoaderCircle, LogOut, PackageCheck, Plus, Search, Users, Wrench, Trash2, TriangleAlert,
 } from "lucide-react";
 import { signOut, type Auth, type User } from "@firebase/auth";
@@ -10,7 +10,7 @@ import { Badge, Dialog, EditEquipment, EquipmentDetails, LoanDetails } from "./d
 import {
   api, dateLabel, errorText, title, type Activity, type Asset, type Loan, type Member, type Page, type Profile, type Stats,
 } from "./lib";
-import { AiAssist, EquipmentFinder } from "./ai-assist";
+import { AiAssist, EquipmentChat } from "./ai-assist";
 import { RecordFilters } from "./record-filters";
 import { NotificationCenter } from "./billing";
 import { Brand } from "./sign-in";
@@ -18,7 +18,7 @@ import { Brand } from "./sign-in";
 const tabs = [
   { name: "Overview", icon: Grid2X2 }, { name: "Equipment", icon: Box },
   { name: "Loans", icon: ClipboardList }, { name: "Activity", icon: ActivityIcon },
-  { name: "Members", icon: Users }, { name: "Notifications", icon: Bell },
+  { name: "Members", icon: Users }, { name: "AI Finder", icon: MessageCircle }, { name: "Notifications", icon: Bell },
 ] as const;
 type Tab = typeof tabs[number]["name"];
 type View = { kind: "equipment"; asset: Asset } | { kind: "edit"; asset?: Asset } | { kind: "loan"; loan: Loan };
@@ -164,7 +164,7 @@ export function Workspace({ auth, user }: { auth: Auth; user: User }) {
   ];
   const headings: Record<Tab, string> = {
     Overview: "Workspace overview", Equipment: "Equipment catalog", Loans: staff ? "Loans & requests" : "My loans",
-    Activity: "Activity history", Members: "Workspace members", Notifications: "Notifications",
+    Activity: "Activity history", Members: "Workspace members", "AI Finder": "Equipment assistant", Notifications: "Notifications",
   };
 
   const recordFilters = <RecordFilters key={navigation} activity={tab === "Activity"} role={profile.role}
@@ -205,6 +205,7 @@ export function Workspace({ auth, user }: { auth: Auth; user: User }) {
           <div><h1>{headings[tab]}</h1><p>{tab === "Overview" ? "Track equipment, reservations, and returns in one place."
             : tab === "Equipment" ? "Browse equipment by name, asset tag, category, or location."
             : tab === "Loans" ? "Review requests and track the status of each loan."
+            : tab === "AI Finder" ? "Describe what you need and explore matching equipment."
             : tab === "Notifications" ? "Open a notification to see the related loan."
             : tab === "Members" ? "Manage staff access for verified accounts."
             : "Review lending and inventory updates."}</p></div>
@@ -212,6 +213,10 @@ export function Workspace({ auth, user }: { auth: Auth; user: User }) {
             <button className="primary" onClick={() => setView({ kind: "edit" })}><Plus size={18} /> Add equipment</button>}
           {staff && tab === "Loans" && <button className="secondary" onClick={() => void exportCsv()}><ArrowDownToLine size={17} /> Export CSV</button>}
         </header>
+        {tab === "AI Finder" && <EquipmentChat user={user} enabled={profile.ai_enabled} open={async id => {
+          const asset = await api<Asset>(user, `/assets/${id}`);
+          setView({ kind: "equipment", asset });
+        }} />}
         {tab === "Notifications" && <NotificationCenter user={user} onOpenLoan={async id => {
           const page = await api<Page<Loan>>(user, "/loans?loan_id=" + id);
           const loan = page.items.find(item => item.id === id);
@@ -251,19 +256,12 @@ export function Workspace({ auth, user }: { auth: Auth; user: User }) {
         </>}
 
         {tab === "Equipment" && <section className="group">
-          <div className="equipment-toolbar">
-            <div className="toolbar">
-              <label className="search"><Search size={17} /><span className="sr-only">Search equipment</span>
-                <input type="search" value={search} maxLength={100} placeholder="Search equipment…" onChange={event => { setOffset(0); setSearch(event.target.value); }} /></label>
-              <label><span className="sr-only">Equipment status</span><select value={filter} onChange={event => { setOffset(0); setFilter(event.target.value); }}>
-                <option value="">All statuses</option>{["available", "reserved", "checked_out", "maintenance", ...(staff ? ["draft"] : [])].map(value => <option key={value} value={value}>{title(value)}</option>)}
-              </select></label>
-            </div>
-            {!busy && profile.ai_enabled && assetPage.items.length > 0 && <EquipmentFinder
-              key={assetPage.items.map(a => a.id).join(",")} user={user} assets={assetPage.items} open={id => {
-                const asset = assetPage.items.find(a => a.id === id);
-                if (asset) setView({ kind: "equipment", asset });
-              }} />}
+          <div className="toolbar">
+            <label className="search"><Search size={17} /><span className="sr-only">Search equipment</span>
+              <input type="search" value={search} maxLength={100} placeholder="Search equipment…" onChange={event => { setOffset(0); setSearch(event.target.value); }} /></label>
+            <label><span className="sr-only">Equipment status</span><select value={filter} onChange={event => { setOffset(0); setFilter(event.target.value); }}>
+              <option value="">All statuses</option>{["available", "reserved", "checked_out", "maintenance", ...(staff ? ["draft"] : [])].map(value => <option key={value} value={value}>{title(value)}</option>)}
+            </select></label>
           </div>
           {busy ? <Loading /> : assetPage.items.length ? <div className="inventory-grid">{assetPage.items.map(asset =>
             <AssetCard key={asset.id} asset={asset} open={() => setView({ kind: "equipment", asset })} />)}</div>

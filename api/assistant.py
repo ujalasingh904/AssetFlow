@@ -9,7 +9,7 @@ from pydantic import Field, ValidationError
 
 from db import engine, one, rows
 from identity import require_role
-from inventory import User, get_asset, stats
+from inventory import ASSETS, User, get_asset, stats
 from settings import Input, RepairDraft, today
 
 
@@ -123,38 +123,72 @@ def checklist(asset_id: int, user: User):
                     "instructions.", json.dumps(source, ensure_ascii=False), Suggestion)
 
 
+
+class ChatTurn(Input):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=700)
+
+
 class FinderInput(Input):
-    need: str = Field(min_length=3, max_length=300)
-    ids: list[int] = Field(min_length=1, max_length=50)
+    message: str = Field(min_length=3, max_length=500)
+    history: list[ChatTurn] = Field(default_factory=list, max_length=8)
 
 
-class Match(Input):
+class ChatRecommendation(Input):
     id: int = Field(gt=0)
     reason: str = Field(min_length=1, max_length=300)
 
 
-class Matches(Input):
-    items: list[Match] = Field(max_length=3)
+class ChatDraft(Input):
+    reply: str = Field(min_length=1, max_length=700)
+    items: list[ChatRecommendation] = Field(max_length=3)
 
 
-@router.post("/equipment-matches", response_model=Matches)
+class EquipmentCard(ChatRecommendation):
+    tag: str
+    name: str
+    category: str
+    location: str
+    description: str
+    status: str
+    photo_url: str | None
+
+
+class ChatResponse(Input):
+    reply: str
+    items: list[EquipmentCard]
+
+
+@router.post("/equipment-matches", response_model=ChatResponse)
 def equipment_matches(data: FinderInput, user: User):
     with engine().connect() as db:
         candidates = rows(db, """
-            SELECT id, name, category, left(description, 300) AS description
-            FROM assets WHERE id = ANY(:ids) AND published AND NOT maintenance
-            ORDER BY id
-        """, ids=data.ids)
+            WITH states AS (""" + ASSETS + """)
+            SELECT id, tag, name, category, location, description, status,
+                   (SELECT url FROM photos WHERE asset_id=states.id ORDER BY position, id LIMIT 1) AS photo_url
+            FROM states
+            WHERE published AND NOT maintenance
+            ORDER BY name, id LIMIT 100
+        """, today=today())
     if not candidates:
-        return Matches(items=[])
-    source = json.dumps({"need": data.need, "equipment": candidates}, ensure_ascii=False)
-    result = generate(user, "Select up to three relevant listed items for the stated need. "
-                      "Use exact IDs and give a short reason based on listed facts. Return an "
-                      "empty list for no match. Do not claim availability for any date.", source, Matches)
-    allowed = {item["id"] for item in candidates}
-    matches = []
-    for item in result.items:
-        if item.id in allowed:
-            matches.append(item)
-            allowed.remove(item.id)
-    return Matches(items=matches)
+        return ChatResponse(reply="There is no published equipment in the catalog yet.", items=[])
+    contents = [
+        {"role": turn.role, "parts": [{"text": turn.content}]}
+        for turn in data.history[-8:]
+    ]
+    contents.append({"role": "user", "parts": [{"text": data.message}]})
+    source = {"available_catalog": candidates, "conversation": contents}
+    result = generate(user, "You are AssetFlow's equipment lending assistant. Answer the latest user "
+                      "message helpfully and concisely using only the catalog and conversation provided. "
+                      "Ask a brief follow-up when their need is unclear. Recommend up to three listed items "
+                      "when relevant and explain the fit using catalog facts. Use exact listed IDs. Never "
+                      "invent features or claim current availability, approval, or reservation. If there is "
+                      "no relevant item, return an empty items list. Keep a professional, friendly tone.",
+                      json.dumps(source, ensure_ascii=False), ChatDraft)
+    by_id = {item["id"]: item for item in candidates}
+    recommendations = []
+    for match in result.items:
+        item = by_id.get(match.id)
+        if item and match.id not in {card.id for card in recommendations}:
+            recommendations.append(EquipmentCard(**item, reason=match.reason))
+    return ChatResponse(reply=result.reply, items=recommendations)

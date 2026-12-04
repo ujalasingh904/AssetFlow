@@ -1,7 +1,7 @@
 "use client";
 
 import type { User } from "@firebase/auth";
-import { Sparkles } from "lucide-react";
+import { ArrowRight, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState, type TextareaHTMLAttributes } from "react";
 import { api, errorText } from "./lib";
 
@@ -72,41 +72,98 @@ export function WritingField({ label, task, user, enabled, initial = "", value, 
   </div>;
 }
 
-type Candidate = { id: number; name: string };
+type ChatAsset = {
+  id: number; tag: string; name: string; category: string; location: string;
+  status: string; photo_url: string | null; reason: string;
+};
+type ChatMessage = { role: "user" | "assistant"; content: string; items?: ChatAsset[] };
 
-export function EquipmentFinder({ user, assets, open }: {
-  user: User; assets: Candidate[]; open: (id: number) => void;
+export function EquipmentChat({ user, open, enabled }: {
+  user: User; open: (id: number) => void; enabled: boolean;
 }) {
-  const [need, setNeed] = useState("");
-  const [items, setItems] = useState<{id: number; reason: string}[]>();
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [message, setMessage] = useState("");
   const [issue, setIssue] = useState("");
   const [busy, setBusy] = useState(false);
-  return <div className="equipment-finder">
-    <form className="equipment-finder-form" onSubmit={async event => {
-      event.preventDefault(); setBusy(true); setIssue(""); setItems(undefined);
-      try {
-        const result = await api<{ items: { id: number; reason: string }[] }>(user, "/ai/equipment-matches", {
-          method: "POST", body: JSON.stringify({ need, ids: assets.map(a => a.id) }),
-        });
-        setItems(result.items);
-      } catch (error) { setIssue(errorText(error)); }
-      finally { setBusy(false); }
-    }}>
-      <div className="equipment-finder-heading"><span><Sparkles size={16} /></span><strong>AI equipment finder</strong></div>
-      <small>Describe your task and get relevant catalog matches.</small>
-      <div className="equipment-finder-entry">
-        <label><span className="sr-only">What equipment do you need?</span><input value={need} required maxLength={300} disabled={busy}
-          placeholder="e.g. Record a two-person interview"
-          onChange={e => { setNeed(e.target.value); setItems(undefined); setIssue(""); }} /></label>
-        <button className="primary" disabled={busy || need.trim().length < 3} aria-label="Find matching equipment">
-          {busy ? "Searching…" : <><Sparkles size={15} /> Find</>}</button>
-      </div>
-      {issue && <small role="alert">{issue}</small>}
-      {items && <div className="stack" role="status">
-        {items.length === 0 && <p>No matching equipment on this page.</p>}
-        {items.map(item => <div key={item.id}><button type="button" className="text-button"
-          onClick={() => open(item.id)}>{assets.find(a => a.id === item.id)?.name}</button><p>{item.reason}</p></div>)}
-      </div>}
-    </form>
-  </div>;
+  const transcript = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    transcript.current?.scrollTo({ top: transcript.current.scrollHeight, behavior: "smooth" });
+  }, [messages, busy]);
+
+  async function send(text = message) {
+    const prompt = text.trim();
+    if (!prompt || busy || !enabled) return;
+    setMessage("");
+    setIssue("");
+    setBusy(true);
+    const history = messages.slice(-8).map(({ role, content, items }) => ({
+      role,
+      content: items?.length
+        ? content + " Suggested items: " + items.map(item => item.name + " (" + item.reason + ")").join("; ")
+        : content,
+    }));
+    setMessages(current => [...current, { role: "user", content: prompt }]);
+    try {
+      const result = await api<{reply: string; items: ChatAsset[]}>(user, "/ai/equipment-matches", {
+        method: "POST",
+        body: JSON.stringify({ message: prompt, history }),
+      });
+      setMessages(current => [...current, { role: "assistant", content: result.reply, items: result.items }]);
+    } catch (error) {
+      setIssue(errorText(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <section className="equipment-chat">
+    <header className="equipment-chat-header">
+      <span className="equipment-chat-mark"><Sparkles size={19} /></span>
+      <div><h2>AssetFlow AI</h2><p>Equipment guide · Catalog aware</p></div>
+      {messages.length > 0 && <button className="text-button" type="button" onClick={() => {
+        if (!busy) { setMessages([]); setIssue(""); }
+      }}>New chat</button>}
+    </header>
+    {!enabled ? <div className="chat-disabled"><p>AI chat is unavailable right now. Browse the equipment catalog to find an item.</p></div> :
+      <>
+        <div className="equipment-chat-transcript" ref={transcript} role="log" aria-live="polite">
+          {messages.length === 0 && <div className="chat-welcome">
+            <span className="chat-welcome-icon"><Sparkles size={21} /></span>
+            <h3>What are you looking to borrow?</h3>
+            <p>Tell me what you’re working on. I can suggest equipment from this workspace and show you the details.</p>
+            <div className="chat-prompts">
+              {["I need to record an interview", "What can I use for a presentation?", "Help me find a laptop for design work"].map(prompt =>
+                <button key={prompt} type="button" className="chat-prompt" disabled={busy} onClick={() => void send(prompt)}>{prompt}</button>)}
+            </div>
+          </div>}
+          {messages.map((entry, index) => <article key={index} className={`chat-message ${entry.role}`}>
+            <div className="chat-bubble">{entry.content}</div>
+            {entry.items?.map(asset => <button key={asset.id} type="button" className="chat-asset-card" onClick={() => open(asset.id)}>
+              {asset.photo_url ? <img src={asset.photo_url} alt="" loading="lazy" referrerPolicy="no-referrer" />
+                : <span className="chat-asset-placeholder"><Sparkles size={18} /></span>}
+              <span className="chat-asset-copy">
+                <small>{asset.tag} · {asset.category}</small>
+                <strong>{asset.name}</strong>
+                <span>{asset.reason}</span>
+                <span className="chat-asset-link">View equipment details <ArrowRight size={14} /></span>
+              </span>
+            </button>)}
+          </article>)}
+          {busy && <div className="chat-typing" role="status"><span /><span /><span /> Finding useful matches…</div>}
+          {issue && <div className="notice error" role="alert">{issue}</div>}
+        </div>
+        <form className="equipment-chat-composer" onSubmit={event => { event.preventDefault(); void send(); }}>
+          <textarea value={message} maxLength={500} rows={2} disabled={busy}
+            aria-label="Message the equipment assistant" placeholder="Describe what you need…"
+            onChange={event => setMessage(event.target.value)}
+            onKeyDown={event => {
+              if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void send(); }
+            }} />
+          <div><small>AI can make mistakes. Confirm availability in the equipment details.</small>
+            <button type="submit" className="primary" disabled={busy || message.trim().length < 3}>
+              <ArrowRight size={16} /> Send</button></div>
+        </form>
+      </>}
+  </section>;
 }
