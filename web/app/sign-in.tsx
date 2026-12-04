@@ -19,6 +19,16 @@ export function SignIn({ auth, user, onVerified, configError }: {
   const [message, setMessage] = useState("");
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
+  const borrowerEmail = process.env.NEXT_PUBLIC_DEMO_BORROWER_EMAIL ?? "";
+  const borrowerPassword = process.env.NEXT_PUBLIC_DEMO_BORROWER_PASSWORD ?? "";
+  const adminEmail = process.env.NEXT_PUBLIC_DEMO_ADMIN_EMAIL ?? "";
+  const adminPassword = process.env.NEXT_PUBLIC_DEMO_ADMIN_PASSWORD ?? "";
+  const [email, setEmail] = useState(borrowerEmail);
+  const [password, setPassword] = useState(borrowerPassword);
+  const demoCredentials = [
+    { label: "Borrower demo", email: borrowerEmail, password: borrowerPassword },
+    { label: "Admin demo", email: adminEmail, password: adminPassword },
+  ].filter(account => account.email && account.password);
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -94,10 +104,17 @@ export function SignIn({ auth, user, onVerified, configError }: {
             <div className="divider"><span>or continue with email</span></div>
           </>}
           <form className="stack" onSubmit={submit} key={mode}>
-            <label>Email address<input name="email" type="email" placeholder="you@example.com" autoComplete="email" required /></label>
-            {mode !== "reset" && <label>Password<input name="password" type="password" minLength={mode === "signup" ? 8 : undefined}
+            <label>Email address<input name="email" type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="you@example.com" autoComplete="email" required /></label>
+            {mode !== "reset" && <label>Password<input name="password" type="password" value={password} onChange={event => setPassword(event.target.value)} minLength={mode === "signup" ? 8 : undefined}
               placeholder={mode === "signup" ? "At least 8 characters" : "Enter your password"}
               autoComplete={mode === "signup" ? "new-password" : "current-password"} required /></label>}
+            {mode === "login" && demoCredentials.length > 0 && <section className="demo-credentials" aria-label="Demo account access">
+              <div><strong>Try a demo account</strong><small>Dedicated accounts for reviewing AssetFlow</small></div>
+              {demoCredentials.map(account => <button key={account.label} type="button" className="demo-account" onClick={() => {
+                setEmail(account.email); setPassword(account.password);
+              }}><span><strong>{account.label}</strong><small>{account.email}</small></span><span>Fill login</span></button>)}
+              <small>Use these public demo accounts only. Do not enter personal credentials here.</small>
+            </section>}
             {mode === "login" && <button className="text-button self-end" type="button" onClick={() => { setMode("reset"); setMessage(""); setProblem(""); }}>Forgot password?</button>}
             <button className="primary" disabled={busy || !auth}>{busy ? "Please wait…" : mode === "login" ? "Sign in" : mode === "signup" ? "Create account" : "Send reset link"} <ArrowRight size={17} /></button>
           </form>
