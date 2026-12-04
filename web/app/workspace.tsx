@@ -2,7 +2,7 @@
 
 import {
   Activity as ActivityIcon, ArrowDownToLine, ArrowDownRight, ArrowRight, ArrowUpRight, Bell, Box, CalendarDays,
-  Camera, CircleAlert, ClipboardList, Grid2X2, LoaderCircle, LogOut, PackageCheck, Plus, Search, Users, Wrench,
+  Camera, CircleAlert, ClipboardList, Grid2X2, LoaderCircle, LogOut, PackageCheck, Plus, Search, Users, Wrench, Trash2, TriangleAlert,
 } from "lucide-react";
 import { signOut, type Auth, type User } from "@firebase/auth";
 import { useCallback, useEffect, useState } from "react";
@@ -69,6 +69,7 @@ export function Workspace({ auth, user }: { auth: Auth; user: User }) {
   const [toast, setToast] = useState("");
   const [actionIssue, setActionIssue] = useState("");
   const [changingRole, setChangingRole] = useState<string>();
+  const [deleteTarget, setDeleteTarget] = useState<Member>();
   const staff = profile?.role === "staff" || profile?.role === "admin";
   const admin = profile?.role === "admin";
 
@@ -296,23 +297,43 @@ export function Workspace({ auth, user }: { auth: Auth; user: User }) {
                   await loadData();
                 } catch (error) { setActionIssue(errorText(error)); } finally { setChangingRole(undefined); }
               }}>{changingRole === member.uid ? "Saving…" : member.role === "staff" ? "Remove staff access" : "Grant staff access"}</button>
-                <button className="secondary danger" disabled={Boolean(changingRole)} onClick={async () => {
-                  if (!window.confirm(`Permanently delete ${member.name} (${member.email})? This removes their sign-in account. Existing loans, fines and history will remain. This cannot be undone.`)) return;
-                  setChangingRole(member.uid); setActionIssue("");
-                  try {
-                    await api(user, `/members/${encodeURIComponent(member.uid)}`, { method: "DELETE" });
-                    setToast("Account deleted.");
-                    if (memberPage.items.length === 1 && offset > 0) setOffset(offset - 50);
-                    else await loadData();
-                  } catch (error) { setActionIssue(errorText(error)); }
-                  finally { setChangingRole(undefined); }
-                }}>Delete account</button></div>}</td>
+                <button className="secondary danger" disabled={Boolean(changingRole)} onClick={() => {
+                  setActionIssue("");
+                  setDeleteTarget(member);
+                }}><Trash2 size={15} /> Delete account</button></div>}</td>
             </tr>)}</tbody>
           </table></div> : <Empty title="No matching members" message="Accounts appear here after verified users sign in." />}
           {!busy && <Pager offset={offset} more={memberPage.more} setOffset={setOffset} />}
         </section>}
       </div>
     </main>
+
+    {deleteTarget && <Dialog close={() => { if (!changingRole) setDeleteTarget(undefined); }} title="Delete member account">
+      <div className="stack">
+        <div className="delete-warning-icon"><TriangleAlert size={22} /></div>
+        <div className="stack delete-copy">
+          <strong>Delete {deleteTarget.name}?</strong>
+          <p>This removes their Firebase sign-in and workspace access. Their loans, fines, payments, and activity history will be kept under “Deleted member”.</p>
+          <p className="delete-email">{deleteTarget.email}</p>
+          <p>This action cannot be undone.</p>
+        </div>
+        {actionIssue && <div className="notice error" role="alert">{actionIssue}</div>}
+        <div className="inline-actions delete-actions">
+          <button type="button" className="secondary" disabled={Boolean(changingRole)} onClick={() => setDeleteTarget(undefined)}>Cancel</button>
+          <button type="button" className="delete-confirm" disabled={Boolean(changingRole)} onClick={async () => {
+            setChangingRole(deleteTarget.uid); setActionIssue("");
+            try {
+              await api(user, `/members/${encodeURIComponent(deleteTarget.uid)}`, { method: "DELETE" });
+              setToast("Account deleted.");
+              setDeleteTarget(undefined);
+              if (memberPage.items.length === 1 && offset > 0) setOffset(offset - 50);
+              else await loadData();
+            } catch (error) { setActionIssue(errorText(error)); }
+            finally { setChangingRole(undefined); }
+          }}>{changingRole === deleteTarget.uid ? <><LoaderCircle className="spin" size={16} /> Deleting account…</> : <><Trash2 size={16} /> Delete account</>}</button>
+        </div>
+      </div>
+    </Dialog>}
 
     {view && <Dialog close={() => setView(undefined)} title={view.kind === "loan" ? view.loan.asset_name
       : view.kind === "edit" ? view.asset ? "Edit equipment" : "Add equipment" : view.asset.name}>

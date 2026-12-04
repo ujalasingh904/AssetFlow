@@ -274,3 +274,13 @@ dialog::backdrop { background: #102826a6; }
 .ai-assist { display: grid; gap: .35rem; margin-block: .5rem; }
 .ai-assist > button { justify-self: start; }
 .ai-result { white-space: pre-line; overflow-wrap: anywhere; }
+
+.delete-warning-icon { display: grid; width: 48px; height: 48px; place-items: center; color: var(--error); background: #fff2ef; border: 1px solid #f2d1cb; border-radius: 14px; }
+.delete-copy { gap: 8px; line-height: 1.55; }
+.delete-copy > strong { font-size: 1.1rem; letter-spacing: -.02em; }
+.delete-copy > p { color: var(--muted); font-size: .92rem; }
+.delete-copy > .delete-email { color: var(--ink); font-size: .88rem; font-weight: 650; overflow-wrap: anywhere; }
+.delete-actions { justify-content: flex-end; margin-top: 4px; }
+.delete-confirm { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; gap: 8px; padding: 9px 14px; color: white; background: var(--error); border: 1px solid var(--error); border-radius: 9px; font-size: .89rem; font-weight: 660; transition: background .18s; }
+.delete-confirm:hover:not(:disabled) { background: #812d29; }
+@media (max-width: 480px) { .delete-actions { display: grid; grid-template-columns: 1fr 1fr; } .delete-actions > button { width: 100%; } }
