@@ -349,7 +349,7 @@ export function Workspace({ auth, user }: { auth: Auth; user: User }) {
       <ProfileSettings auth={auth} user={user} profile={profile}
         onPhotoChange={(photo_url, has_custom_avatar) => setProfile(current => current
           ? { ...current, photo_url, has_custom_avatar } : current)}
-        onDeleted={() => setProfileOpen(false)} onClose={() => setProfileOpen(false)} />
+        onDeleted={() => setProfileOpen(false)} />
     </Dialog>}
 
     {view && <Dialog close={() => setView(undefined)} title={view.kind === "loan" ? view.loan.asset_name
