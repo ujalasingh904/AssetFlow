@@ -29,7 +29,7 @@ def generate(user, instruction, source, schema, sensitive_text=None):
     if re.search(r"\b[^\s@]+@[^\s@]+\.[a-z]{2,}\b|\+?\d[\d ()-]{7,}\d", privacy_text, re.I):
         raise HTTPException(422, "Remove contact details before requesting a draft.")
     with engine().begin() as db:
-        for bucket, limit in (("all", 25), ("user:" + user["uid"], 5)):
+        for bucket, limit in (("all", 300), ("user:" + user["uid"], 40)):
             usage = one(db, """
                 INSERT INTO ai_usage (day, bucket, calls) VALUES (:day, :bucket, 1)
                 ON CONFLICT (day, bucket) DO UPDATE SET calls=ai_usage.calls+1
