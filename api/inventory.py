@@ -51,7 +51,7 @@ class AssetState(Input):
 
 
 def lock_asset(db, asset_id):
-    asset = one(db, "SELECT * FROM assets WHERE id=:id FOR UPDATE", id=asset_id)
+    asset = one(db, "SELECT * FROM assets WHERE id=:id AND deleted_at IS NULL FOR UPDATE", id=asset_id)
     if not asset:
         missing("Equipment")
     return asset
@@ -133,6 +133,31 @@ def edit_asset(asset_id: int, data: AssetInput, user: User):
         if getattr(exc.orig, "sqlstate", "") == "23505":
             raise HTTPException(409, "This equipment tag already exists.") from None
         raise
+    return {"ok": True}
+
+
+@router.delete("/{asset_id}")
+def delete_asset(asset_id: int, user: User):
+    require_role(user, "admin")
+    with engine().begin() as db:
+        asset = lock_asset(db, asset_id)
+        active = one(db, """
+            SELECT id FROM loans
+            WHERE asset_id=:id AND status IN ('pending', 'approved', 'checked_out')
+            LIMIT 1
+        """, id=asset_id)
+        if active:
+            raise HTTPException(409, "Resolve all open requests and loans before deleting this equipment.")
+        photos = rows(db, "SELECT public_id FROM photos WHERE asset_id=:id", id=asset_id)
+        query(db, "DELETE FROM photos WHERE asset_id=:id", id=asset_id)
+        for photo in photos:
+            query(db, "INSERT INTO photo_cleanup VALUES (:id) ON CONFLICT DO NOTHING", id=photo["public_id"])
+        query(db, "UPDATE assets SET deleted_at=now(), published=false WHERE id=:id", id=asset_id)
+        event(db, user, "equipment_deleted", asset=asset_id, detail=asset["name"])
+    for photo in photos:
+        if delete_photo_object(photo["public_id"]):
+            with engine().begin() as db:
+                query(db, "DELETE FROM photo_cleanup WHERE public_id=:id", id=photo["public_id"])
     return {"ok": True}
 
 
