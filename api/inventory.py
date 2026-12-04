@@ -33,7 +33,7 @@ CASE WHEN NOT a.published THEN 'draft'
                   AND :today BETWEEN l.starts AND l.ends) THEN 'reserved'
      ELSE 'available'
 END AS status
-FROM assets a
+FROM assets a WHERE a.deleted_at IS NULL
 """
 
 
@@ -94,7 +94,7 @@ def stats(user: User):
 @router.get("/{asset_id}")
 def get_asset(asset_id: int, user: User):
     with engine().connect() as db:
-        asset = one(db, ASSETS + " WHERE a.id=:id AND (a.published OR :staff)",
+        asset = one(db, ASSETS + " AND a.id=:id AND (a.published OR :staff)",
                     id=asset_id, staff=user["role"] != "borrower", today=today())
     if not asset:
         missing("Equipment")
