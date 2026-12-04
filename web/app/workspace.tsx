@@ -251,18 +251,20 @@ export function Workspace({ auth, user }: { auth: Auth; user: User }) {
         </>}
 
         {tab === "Equipment" && <section className="group">
-          <div className="toolbar">
-            <label className="search"><Search size={17} /><span className="sr-only">Search equipment</span>
-              <input type="search" value={search} maxLength={100} placeholder="Search equipment…" onChange={event => { setOffset(0); setSearch(event.target.value); }} /></label>
-            <label><span className="sr-only">Equipment status</span><select value={filter} onChange={event => { setOffset(0); setFilter(event.target.value); }}>
-              <option value="">All statuses</option>{["available", "reserved", "checked_out", "maintenance", ...(staff ? ["draft"] : [])].map(value => <option key={value} value={value}>{title(value)}</option>)}
-            </select></label>
+          <div className="equipment-toolbar">
+            <div className="toolbar">
+              <label className="search"><Search size={17} /><span className="sr-only">Search equipment</span>
+                <input type="search" value={search} maxLength={100} placeholder="Search equipment…" onChange={event => { setOffset(0); setSearch(event.target.value); }} /></label>
+              <label><span className="sr-only">Equipment status</span><select value={filter} onChange={event => { setOffset(0); setFilter(event.target.value); }}>
+                <option value="">All statuses</option>{["available", "reserved", "checked_out", "maintenance", ...(staff ? ["draft"] : [])].map(value => <option key={value} value={value}>{title(value)}</option>)}
+              </select></label>
+            </div>
+            {!busy && profile.ai_enabled && assetPage.items.length > 0 && <EquipmentFinder
+              key={assetPage.items.map(a => a.id).join(",")} user={user} assets={assetPage.items} open={id => {
+                const asset = assetPage.items.find(a => a.id === id);
+                if (asset) setView({ kind: "equipment", asset });
+              }} />}
           </div>
-          {!busy && profile.ai_enabled && assetPage.items.length > 0 && <EquipmentFinder
-            key={assetPage.items.map(a => a.id).join(",")} user={user} assets={assetPage.items} open={id => {
-              const asset = assetPage.items.find(a => a.id === id);
-              if (asset) setView({ kind: "equipment", asset });
-            }} />}
           {busy ? <Loading /> : assetPage.items.length ? <div className="inventory-grid">{assetPage.items.map(asset =>
             <AssetCard key={asset.id} asset={asset} open={() => setView({ kind: "equipment", asset })} />)}</div>
             : <Empty title="No matching equipment" message={search || filter ? "Try another search or status." : "Equipment will appear here once added to the workspace."} />}

@@ -284,3 +284,24 @@ dialog::backdrop { background: #102826a6; }
 .delete-confirm { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; gap: 8px; padding: 9px 14px; color: white; background: var(--error); border: 1px solid var(--error); border-radius: 9px; font-size: .89rem; font-weight: 660; transition: background .18s; }
 .delete-confirm:hover:not(:disabled) { background: #812d29; }
 @media (max-width: 480px) { .delete-actions { display: grid; grid-template-columns: 1fr 1fr; } .delete-actions > button { width: 100%; } }
+
+.equipment-toolbar { display: flex; align-items: stretch; justify-content: space-between; gap: 18px; }
+.equipment-finder { width: min(100%, 390px); flex: 0 1 390px; align-self: flex-start; padding: 13px; border: 1px solid #cfe5dc; border-radius: 13px; background: linear-gradient(135deg, #f0faf5, #fff 78%); }
+.equipment-finder-form { display: grid; gap: 7px; }
+.equipment-finder-heading { display: flex; align-items: center; gap: 8px; font-size: .87rem; }
+.equipment-finder-heading > span { display: grid; width: 28px; height: 28px; place-items: center; color: var(--teal); background: var(--teal-pale); border-radius: 8px; }
+.equipment-finder-form > small { font-size: .75rem; line-height: 1.35; }
+.equipment-finder-entry { display: flex; align-items: center; gap: 7px; }
+.equipment-finder-entry > label { min-width: 0; flex: 1; }
+.equipment-finder-entry input { min-height: 39px; padding: 8px 10px; font-size: .82rem; }
+.equipment-finder-entry > button { min-height: 39px; padding: 7px 11px; font-size: .82rem; white-space: nowrap; }
+.equipment-finder-form > .stack { gap: 8px; }
+.equipment-finder-form [role="status"] { max-height: 180px; overflow: auto; padding-top: 8px; border-top: 1px solid var(--line); font-size: .84rem; }
+@media (max-width: 900px) {
+  .equipment-toolbar { align-items: flex-start; flex-direction: column; }
+  .equipment-finder { width: 100%; max-width: none; flex-basis: auto; }
+}
+@media (max-width: 600px) {
+  .equipment-toolbar > .toolbar { display: grid; grid-template-columns: 1fr; width: 100%; }
+  .equipment-toolbar > .toolbar > label, .equipment-toolbar .search { width: 100%; }
+}

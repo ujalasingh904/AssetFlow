@@ -116,7 +116,7 @@ export function EquipmentDetails({ asset, profile, user, refresh, notify }: {
           <button type="button" className="secondary" onClick={() => setAction(undefined)}>Cancel</button></div>
       </form>}
     </section>}
-    {asset.published && !asset.maintenance && !requested && <form className="stack" onSubmit={book}>
+    {profile.role === "borrower" && asset.published && !asset.maintenance && !requested && <form className="stack" onSubmit={book}>
       <h3>Request equipment</h3>
       <div className="form-grid">
         <label>Start date<input type="date" name="starts" min={profile.today} defaultValue={profile.today} required /></label>
@@ -208,7 +208,7 @@ export function LoanDetails({ loan, user, profile, finish }: {
       <label>Observed symptom<textarea value={symptom} maxLength={600}
         placeholder="Charging port is loose and the battery charges intermittently."
         onChange={event => { setSymptom(event.target.value); setDraft(undefined); }} /></label>
-      <small>Use equipment symptoms only. This text is sent to Gemini.</small>
+      <small>Use equipment symptoms only. This text is sent to the AI assistant.</small>
       <button className="secondary self-start" disabled={busy || symptom.trim().length < 12} onClick={async () => {
         setBusy(true); setProblem(""); setDraft(undefined);
         try {

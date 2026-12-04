@@ -67,8 +67,8 @@ export function WritingField({ label, task, user, enabled, initial = "", value, 
   return <div>
     <label>{label}<textarea {...attrs} value={notes} onChange={event => edit(event.target.value)} /></label>
     {enabled && <AiAssist key={JSON.stringify([task, notes])} user={user} path="/ai/writing"
-      body={{ task, notes }} label="Polish with Gemini" onApply={edit}
-      disclosure="Enter rough notes first. Generating sends this field to Gemini. Omit personal details." />}
+      body={{ task, notes }} label="Polish with AI" onApply={edit}
+      disclosure="Enter rough notes first. Generating sends this field to the AI assistant. Omit personal details." />}
   </div>;
 }
 
@@ -81,8 +81,8 @@ export function EquipmentFinder({ user, assets, open }: {
   const [items, setItems] = useState<{id: number; reason: string}[]>();
   const [issue, setIssue] = useState("");
   const [busy, setBusy] = useState(false);
-  return <details className="sub-panel"><summary>Find equipment with Gemini</summary>
-    <form className="stack" onSubmit={async event => {
+  return <div className="equipment-finder">
+    <form className="equipment-finder-form" onSubmit={async event => {
       event.preventDefault(); setBusy(true); setIssue(""); setItems(undefined);
       try {
         const result = await api<{ items: { id: number; reason: string }[] }>(user, "/ai/equipment-matches", {
@@ -92,12 +92,15 @@ export function EquipmentFinder({ user, assets, open }: {
       } catch (error) { setIssue(errorText(error)); }
       finally { setBusy(false); }
     }}>
-      <label>What are you planning?<input value={need} required maxLength={300} disabled={busy}
-        placeholder="Record a two-person interview indoors"
-        onChange={e => { setNeed(e.target.value); setItems(undefined); setIssue(""); }} /></label>
-      <small>Gemini compares your task with published equipment on this page. Omit personal details.</small>
-      <button className="secondary self-start" disabled={busy || need.trim().length < 3}>
-        <Sparkles size={15} /> {busy ? "Finding matches…" : "Find matches"}</button>
+      <div className="equipment-finder-heading"><span><Sparkles size={16} /></span><strong>AI equipment finder</strong></div>
+      <small>Describe your task and get relevant catalog matches.</small>
+      <div className="equipment-finder-entry">
+        <label><span className="sr-only">What equipment do you need?</span><input value={need} required maxLength={300} disabled={busy}
+          placeholder="e.g. Record a two-person interview"
+          onChange={e => { setNeed(e.target.value); setItems(undefined); setIssue(""); }} /></label>
+        <button className="primary" disabled={busy || need.trim().length < 3} aria-label="Find matching equipment">
+          {busy ? "Searching…" : <><Sparkles size={15} /> Find</>}</button>
+      </div>
       {issue && <small role="alert">{issue}</small>}
       {items && <div className="stack" role="status">
         {items.length === 0 && <p>No matching equipment on this page.</p>}
@@ -105,5 +108,5 @@ export function EquipmentFinder({ user, assets, open }: {
           onClick={() => open(item.id)}>{assets.find(a => a.id === item.id)?.name}</button><p>{item.reason}</p></div>)}
       </div>}
     </form>
-  </details>;
+  </div>;
 }
