@@ -45,6 +45,7 @@ def current_user(token: HTTPAuthorizationCredentials | None = Security(bearer)):
         if member and member["deleted_at"] is not None:
             raise HTTPException(401, "This account has been deleted.")
         if member and all(member[key] == value for key, value in params.items()):
+            member["google_photo_url"] = claims.get("picture")
             return member
         member = one(db, """
             INSERT INTO members (uid, email, name) VALUES (:uid, :email, :name)
@@ -54,6 +55,7 @@ def current_user(token: HTTPAuthorizationCredentials | None = Security(bearer)):
         """, **params)
         if not member:
             raise HTTPException(401, "This account has been deleted.")
+        member["google_photo_url"] = claims.get("picture")
         return member
 
 
