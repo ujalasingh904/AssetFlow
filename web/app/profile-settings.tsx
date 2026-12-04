@@ -1,13 +1,13 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Camera, LoaderCircle, LogOut, Trash2, Upload, UserRound, UserX } from "lucide-react";
+import { LoaderCircle, LogOut, Trash2, Upload, UserRound, UserX } from "lucide-react";
 import { signOut, type Auth, type User } from "@firebase/auth";
 import { api, errorText, title, type Profile } from "./lib";
 
 export function ProfileSettings({ auth, user, profile, onPhotoChange, onDeleted, onClose }: {
   auth: Auth; user: User; profile: Profile; onPhotoChange: (url: string | null, custom: boolean) => void;
-  onDeleted: () => void; onClose: () => void;
+  onDeleted: () => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -63,7 +63,7 @@ export function ProfileSettings({ auth, user, profile, onPhotoChange, onDeleted,
           <input ref={input} className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Upload profile photo"
             onChange={event => void upload(event.currentTarget.files?.[0])} />
           <button className="secondary" type="button" disabled={busy} onClick={() => input.current?.click()}>
-            {busy ? <LoaderCircle className="spin" size={16} /> : <Upload size={16} />} Upload photo</button>
+            {busy ? <LoaderCircle className="animate-spin" size={16} /> : <Upload size={16} />} Upload photo</button>
           {profile.has_custom_avatar && <button className="text-button danger" type="button" disabled={busy} onClick={() => void removePhoto()}>
             <Trash2 size={15} /> Remove photo</button>}
         </div>
