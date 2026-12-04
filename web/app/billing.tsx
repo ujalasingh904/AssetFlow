@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { User } from "@firebase/auth";
+import { WritingField } from "./ai-assist";
 import { api, errorText, type Profile } from "./lib";
 
 type Props = { user: User; profile: Profile };
@@ -67,7 +68,7 @@ export function FinePanel({ user, profile, loanId }: Props & { loanId: number })
           <button type="button" className="secondary" disabled={busy} onClick={() => void act("/payments/cancel")}>Cancel checkout</button>
         </div>}
         {!bill.waiver && !open && <form className="stack" onSubmit={e => { e.preventDefault(); void act("/waiver", { reason: reason.trim() }); }}>
-          <label>Reason for waiver<textarea required minLength={5} maxLength={1000} value={reason} onChange={e => setReason(e.target.value)}/></label>
+          <WritingField user={user} enabled={profile.ai_enabled} task="waiver" label="Reason for waiver" required minLength={5} maxLength={1000} value={reason} onEdit={setReason} />
           <small>One request per loan. Further late days accrue until staff record the return.</small>
           <button className="secondary" disabled={busy || reason.trim().length < 5}>Request waiver of {money(bill.due)}</button>
         </form>}

@@ -2,6 +2,7 @@
 
 import { ArrowLeft, ArrowRight, Camera, Check, ImagePlus, Sparkles, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { AiAssist, WritingField } from "./ai-assist";
 import { FinePanel } from "./billing";
 import { type User } from "@firebase/auth";
 import { api, errorText, title, type Asset, type Draft, type Loan, type Profile } from "./lib";
@@ -81,6 +82,8 @@ export function EquipmentDetails({ asset, profile, user, refresh, notify }: {
     </div>
     <div className="detail-line"><Badge value={asset.status} /><span>{asset.tag} · {asset.location} · {asset.condition}</span></div>
     {asset.description && <p className="muted">{asset.description}</p>}
+    {profile.ai_enabled && <AiAssist key={asset.id} user={user} path={`/ai/equipment/${asset.id}/checklist`}
+      label="Generate a handover checklist" disclosure="Uses the equipment name, category and description." />}
     {staff && <section className="sub-panel stack">
       <h3>Equipment photos</h3>
       <form className="upload-row" onSubmit={upload}>
@@ -108,7 +111,7 @@ export function EquipmentDetails({ asset, profile, user, refresh, notify }: {
         const data = new FormData(event.currentTarget);
         if (await state(action, String(data.get("note")))) setAction(undefined);
       }}>
-        <label>{action === "repair" ? "Repair completed" : "Reason for maintenance"}<textarea name="note" required maxLength={500} /></label>
+        <WritingField key={action} label={action === "repair" ? "Repair completed" : "Reason for maintenance"} task={action} user={user} enabled={profile.ai_enabled} name="note" required maxLength={500} />
         <div className="inline-actions"><button className="primary" disabled={busy}>Save note</button>
           <button type="button" className="secondary" onClick={() => setAction(undefined)}>Cancel</button></div>
       </form>}
@@ -119,7 +122,7 @@ export function EquipmentDetails({ asset, profile, user, refresh, notify }: {
         <label>Start date<input type="date" name="starts" min={profile.today} defaultValue={profile.today} required /></label>
         <label>Return by<input type="date" name="ends" min={profile.today} defaultValue={profile.today} required /></label>
       </div>
-      <label>What do you need it for?<textarea name="purpose" required minLength={3} maxLength={500} placeholder="Describe your intended use" /></label>
+      <WritingField label="What do you need it for?" task="purpose" enabled={profile.ai_enabled} user={user} name="purpose" required minLength={3} maxLength={500} placeholder="Describe your intended use" />
       <div className="notice"><strong>Late return policy</strong><p>A fine of ₹100 per calendar day starts the day after the due date and continues until staff record the return.</p></div>
       <label className="checkbox"><input type="checkbox" required /> I understand the ₹100-per-day late return charge.</label>
       <button className="primary" disabled={busy}>Submit request <ArrowRight size={17} /></button>
@@ -128,7 +131,7 @@ export function EquipmentDetails({ asset, profile, user, refresh, notify }: {
   </div>;
 }
 
-export function EditEquipment({ asset, user, saved }: { asset?: Asset; user: User; saved: (id: number) => Promise<void> }) {
+export function EditEquipment({ asset, user, aiEnabled, saved }: { aiEnabled: boolean; asset?: Asset; user: User; saved: (id: number) => Promise<void> }) {
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
   return <form className="stack" onSubmit={async event => {
@@ -150,7 +153,7 @@ export function EditEquipment({ asset, user, saved }: { asset?: Asset; user: Use
       <label>Category<input name="category" defaultValue={asset?.category} minLength={2} maxLength={60} placeholder="Photography" required /></label>
     </div>
     <label>Location<input name="location" defaultValue={asset?.location} minLength={2} maxLength={80} placeholder="Studio A" required /></label>
-    <label>Description<textarea name="description" defaultValue={asset?.description} maxLength={1500} placeholder="What’s included and anything a borrower should know" /></label>
+    <WritingField label="Description" task="description" user={user} enabled={aiEnabled} name="description" initial={asset?.description} maxLength={1500} placeholder="What’s included and anything a borrower should know" />
     <button className="primary" disabled={busy}>{busy ? "Saving…" : asset ? "Save equipment" : "Create draft and add photo"} <ArrowRight size={17} /></button>
   </form>;
 }
@@ -193,8 +196,10 @@ export function LoanDetails({ loan, user, profile, finish }: {
     </dl>
     {(loan.status === "checked_out" || loan.status === "returned") && <FinePanel key={loan.id} loanId={loan.id} user={user} profile={profile} />}
     {problem && <div className="notice error" role="alert">{problem}</div>}
-    {actions.length > 0 && <label>{actions.includes("return") ? "Return condition and notes" : "Decision note (required to reject)"}
-      <textarea value={note} onChange={event => setNote(event.target.value)} maxLength={1500} /></label>}
+    {actions.length > 0 && <WritingField user={user} enabled={profile.ai_enabled}
+      label={actions.includes("return") ? "Return condition and notes" : staff ? "Decision note (required to reject)" : "Cancellation note"}
+      task={actions.includes("return") ? "return" : staff ? "decision" : "cancel"}
+      value={note} onEdit={setNote} maxLength={1500} />}
     {actions.includes("return") && <label className="checkbox"><input type="checkbox" checked={damaged}
       onChange={event => { setDamaged(event.target.checked); setDraft(undefined); }} /> Flag equipment for maintenance</label>}
     {damaged && actions.includes("return") && profile.ai_enabled && <div className="sub-panel stack">

@@ -10,6 +10,7 @@ import { Badge, Dialog, EditEquipment, EquipmentDetails, LoanDetails } from "./d
 import {
   api, dateLabel, errorText, title, type Activity, type Asset, type Loan, type Member, type Page, type Profile, type Stats,
 } from "./lib";
+import { AiAssist, EquipmentFinder } from "./ai-assist";
 import { RecordFilters } from "./record-filters";
 import { NotificationCenter } from "./billing";
 import { Brand } from "./sign-in";
@@ -235,6 +236,8 @@ export function Workspace({ auth, user }: { auth: Auth; user: User }) {
             <span><CalendarDays size={18} /> {stats?.reserved ?? "–"} reserved today</span>
             <button className="text-button" onClick={() => navigate("Loans", "pending")}><ArrowDownRight size={17} /> {stats?.pending ?? "–"} pending requests</button>
           </div>
+          {stats && profile.ai_enabled && <AiAssist key={JSON.stringify(stats)} user={user} path="/ai/briefing"
+            label="Summarize my dashboard" disclosure="Uses inventory counts and loan totals visible to your role." />}
           <section className="group">
             <div className="section-title"><h2>Equipment</h2><button className="text-button" onClick={() => navigate("Equipment")}>View catalog <ArrowRight size={16} /></button></div>
             {busy ? <Loading /> : assetPage.items.length ? <div className="inventory-grid">{assetPage.items.slice(0, 3).map(asset =>
@@ -254,6 +257,11 @@ export function Workspace({ auth, user }: { auth: Auth; user: User }) {
               <option value="">All statuses</option>{["available", "reserved", "checked_out", "maintenance", ...(staff ? ["draft"] : [])].map(value => <option key={value} value={value}>{title(value)}</option>)}
             </select></label>
           </div>
+          {!busy && profile.ai_enabled && assetPage.items.length > 0 && <EquipmentFinder
+            key={assetPage.items.map(a => a.id).join(",")} user={user} assets={assetPage.items} open={id => {
+              const asset = assetPage.items.find(a => a.id === id);
+              if (asset) setView({ kind: "equipment", asset });
+            }} />}
           {busy ? <Loading /> : assetPage.items.length ? <div className="inventory-grid">{assetPage.items.map(asset =>
             <AssetCard key={asset.id} asset={asset} open={() => setView({ kind: "equipment", asset })} />)}</div>
             : <Empty title="No matching equipment" message={search || filter ? "Try another search or status." : "Equipment will appear here once added to the workspace."} />}
@@ -297,7 +305,7 @@ export function Workspace({ auth, user }: { auth: Auth; user: User }) {
 
     {view && <Dialog close={() => setView(undefined)} title={view.kind === "loan" ? view.loan.asset_name
       : view.kind === "edit" ? view.asset ? "Edit equipment" : "Add equipment" : view.asset.name}>
-      {view.kind === "edit" && <EditEquipment asset={view.asset} user={user} saved={async id => {
+      {view.kind === "edit" && <EditEquipment aiEnabled={profile.ai_enabled} asset={view.asset} user={user} saved={async id => {
         setToast(view.asset ? "Equipment updated." : "Draft saved. Add a photo to publish.");
         await refreshAsset(id);
       }} />}
