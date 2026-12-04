@@ -22,8 +22,8 @@ export function Dialog({ title: heading, close, children }: { title: string; clo
   </dialog>;
 }
 
-export function EquipmentDetails({ asset, profile, user, refresh, notify }: {
-  asset: Asset; profile: Profile; user: User; refresh: () => Promise<void>; notify: (message: string) => void;
+export function EquipmentDetails({ asset, profile, user, refresh, notify, onDelete }: {
+  asset: Asset; profile: Profile; user: User; refresh: () => Promise<void>; notify: (message: string) => void; onDelete: () => Promise<void>;
 }) {
   const [index, setIndex] = useState(0);
   const [problem, setProblem] = useState("");
@@ -33,6 +33,7 @@ export function EquipmentDetails({ asset, profile, user, refresh, notify }: {
   const admin = profile.role === "admin";
   const [action, setAction] = useState<"maintenance" | "repair">();
   const [requested, setRequested] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   async function change(path: string, init: RequestInit, message: string) {
     setProblem(""); setBusy(true);
@@ -101,6 +102,20 @@ export function EquipmentDetails({ asset, profile, user, refresh, notify }: {
       </div>}
       {admin && <button className="secondary self-start" disabled={busy || (!asset.published && !asset.photos.length)}
         onClick={() => void state(asset.published ? "unpublish" : "publish")}>{asset.published ? "Unpublish equipment" : "Publish equipment"}</button>}
+      {admin && !confirmDelete && <button className="secondary danger self-start" disabled={busy}
+        onClick={() => setConfirmDelete(true)}><Trash2 size={16} /> Delete equipment</button>}
+      {confirmDelete && <div className="notice error asset-delete-confirm" role="alert">
+        <div><strong>Delete {asset.name}?</strong><p>Past loan and activity records will remain. Open requests or loans must be resolved first.</p></div>
+        <div className="inline-actions">
+          <button type="button" className="secondary" disabled={busy} onClick={() => setConfirmDelete(false)}>Cancel</button>
+          <button type="button" className="delete-confirm" disabled={busy} onClick={async () => {
+            setBusy(true); setProblem("");
+            try { await onDelete(); }
+            catch (error) { setProblem(errorText(error)); }
+            finally { setBusy(false); }
+          }}>{busy ? "Deleting…" : "Delete equipment"}</button>
+        </div>
+      </div>}
       {!asset.published && !asset.photos.length && <small>Add a photo to make this draft eligible for publishing.</small>}
       {asset.published && asset.status !== "checked_out" && <button className="secondary self-start" disabled={busy}
         onClick={() => setAction(asset.maintenance ? "repair" : "maintenance")}>
