@@ -21,6 +21,7 @@ router = APIRouter(prefix="/assets", tags=["Inventory"])
 User = Annotated[dict, Depends(current_user)]
 MAX_UPLOAD = 3 * 1024 * 1024
 
+# A missing JSON key also reads as NULL while migration 0005 is pending.
 ASSETS = """
 SELECT a.*, COALESCE((
     SELECT jsonb_agg(jsonb_build_object('id', p.id, 'url', p.url) ORDER BY p.position, p.id)
@@ -33,7 +34,7 @@ CASE WHEN NOT a.published THEN 'draft'
                   AND :today BETWEEN l.starts AND l.ends) THEN 'reserved'
      ELSE 'available'
 END AS status
-FROM assets a WHERE a.deleted_at IS NULL
+FROM assets a WHERE (to_jsonb(a) ->> 'deleted_at') IS NULL
 """
 
 
@@ -52,7 +53,9 @@ class AssetState(Input):
 
 def lock_asset(db, asset_id, *, allow_deleted=False):
     asset = one(db, """
-        SELECT * FROM assets WHERE id=:id AND (deleted_at IS NULL OR :allow_deleted) FOR UPDATE
+        SELECT a.* FROM assets a
+        WHERE a.id=:id AND ((to_jsonb(a) ->> 'deleted_at') IS NULL OR :allow_deleted)
+        FOR UPDATE
     """, id=asset_id, allow_deleted=allow_deleted)
     if not asset:
         missing("Equipment")
