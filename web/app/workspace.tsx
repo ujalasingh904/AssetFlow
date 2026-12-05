@@ -2,7 +2,7 @@
 
 import {
   Activity as ActivityIcon, ArrowDownToLine, ArrowDownRight, ArrowRight, ArrowUpRight, Bell, Box, CalendarDays, MessageCircle,
-  Camera, CircleAlert, ClipboardList, Grid2X2, LoaderCircle, LogOut, PackageCheck, Plus, Search, Users, Wrench, Trash2, TriangleAlert, Menu, X,
+  Camera, CircleAlert, ClipboardList, Grid2X2, LoaderCircle, PackageCheck, Plus, Search, Users, Wrench, Trash2, TriangleAlert, Menu, X,
 } from "lucide-react";
 import { signOut, type Auth, type User } from "@firebase/auth";
 import { useCallback, useEffect, useState } from "react";
@@ -190,20 +190,21 @@ export function Workspace({ auth, user }: { auth: Auth; user: User }) {
   return <div className="shell">
     <aside className="sidebar">
       <Brand />
-      <nav className={mobileMenuOpen ? "mobile-nav-open" : ""} aria-label="Workspace">{tabs.filter(item => item.name !== "Members" || admin).map(({ name, icon: Icon }) =>
+      <nav id="workspace-nav" className={mobileMenuOpen ? "mobile-nav-open" : ""} aria-label="Workspace">{tabs.filter(item => item.name !== "Members" || admin).map(({ name, icon: Icon }) =>
         <button key={name} className={tab === name ? "selected" : ""} aria-current={tab === name ? "page" : undefined}
-          onClick={() => navigate(name)}><Icon size={19} />{name}</button>)}</nav>
+          onClick={() => navigate(name)}><Icon size={19} />{name}</button>)}
+        {mobileMenuOpen && <button type="button" className="workspace-sign-out" onClick={() => void signOut(auth).catch(error => setActionIssue(errorText(error)))}>Sign out</button>}
+      </nav>
       <div className="side-bottom">
         <div className="account">
           <button className="avatar" aria-label="Open profile" title="Profile" onClick={() => setProfileOpen(true)}>
             {profile.photo_url ? <img src={profile.photo_url} alt="" referrerPolicy="no-referrer" /> : profile.name.slice(0, 2).toUpperCase()}
           </button>
           <div><strong>{profile.name}</strong><small>{title(profile.role)}</small></div>
-          <button className="icon-button mobile-menu-toggle" aria-label={mobileMenuOpen ? "Close navigation" : "Open navigation"}
-            aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(value => !value)}>
+          <button className="icon-button mobile-menu-toggle" aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+            aria-controls="workspace-nav" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(value => !value)}>
             {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
-          <button className="icon-button" aria-label="Sign out" onClick={() => void signOut(auth).catch(error => setActionIssue(errorText(error)))}><LogOut size={18} /></button>
         </div>
       </div>
     </aside>
