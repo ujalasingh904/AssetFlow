@@ -5,7 +5,7 @@ import { LoaderCircle, LogOut, Trash2, Upload, UserRound, UserX } from "lucide-r
 import { signOut, type Auth, type User } from "@firebase/auth";
 import { api, errorText, title, type Profile } from "./lib";
 
-export function ProfileSettings({ auth, user, profile, onPhotoChange, onDeleted, onClose }: {
+export function ProfileSettings({ auth, user, profile, onPhotoChange, onDeleted }: {
   auth: Auth; user: User; profile: Profile; onPhotoChange: (url: string | null, custom: boolean) => void;
   onDeleted: () => void;
 }) {
