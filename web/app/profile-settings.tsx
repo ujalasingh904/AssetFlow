@@ -82,6 +82,8 @@ export function ProfileSettings({ auth, user, profile, onPhotoChange, onDeleted 
     </section>
 
     {!confirmDelete ? <div className="profile-actions">
+      <button className="secondary desktop-profile-sign-out" type="button" disabled={busy}
+        onClick={() => void signOut(auth).catch(error => setIssue(errorText(error)))}>Sign out</button>
       <button className="secondary danger" type="button" disabled={busy} onClick={() => setConfirmDelete(true)}><UserX size={16} /> Delete my account</button>
     </div> : <section className="profile-delete-confirm">
       <strong>Delete this account?</strong>
