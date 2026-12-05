@@ -105,7 +105,7 @@ export function EquipmentDetails({ asset, profile, user, refresh, notify, onDele
       {admin && !confirmDelete && <button className="secondary danger self-start" disabled={busy}
         onClick={() => setConfirmDelete(true)}><Trash2 size={16} /> Delete equipment</button>}
       {confirmDelete && <div className="notice error asset-delete-confirm" role="alert">
-        <div><strong>Delete {asset.name}?</strong><p>Past loan and activity records will remain. Open requests or loans must be resolved first.</p></div>
+        <div><strong>Delete {asset.name}?</strong><p>Pending requests and approved reservations will be cancelled. Checked-out loans can still be returned.</p></div>
         <div className="inline-actions">
           <button type="button" className="secondary" disabled={busy} onClick={() => setConfirmDelete(false)}>Cancel</button>
           <button type="button" className="delete-confirm" disabled={busy} onClick={async () => {

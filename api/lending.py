@@ -177,7 +177,7 @@ def act_on_loan(loan_id: int, data: LoanAction, user: User):
             target = one(db, "SELECT asset_id, borrower_uid FROM loans WHERE id=:id", id=loan_id)
             if not target or (user["role"] == "borrower" and target["borrower_uid"] != user["uid"]):
                 missing("Request")
-            asset = lock_asset(db, target["asset_id"])
+            asset = lock_asset(db, target["asset_id"], allow_deleted=data.action == "return")
             loan = one(db, "SELECT * FROM loans WHERE id=:id FOR UPDATE", id=loan_id)
             transition(db, loan, asset, data, user)
     except IntegrityError as exc:

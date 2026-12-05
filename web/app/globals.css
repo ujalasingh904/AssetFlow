@@ -377,16 +377,6 @@ dialog::backdrop { background: #102826a6; }
 .profile-delete-confirm .inline-actions { justify-content: flex-end; }
 .asset-delete-confirm { justify-content: space-between; align-items: center; }
 .asset-delete-confirm p { margin-top: 4px; font-size: .83rem; }
-.demo-credentials { display: grid; gap: 8px; padding: 12px; border: 1px solid #cfe5dc; border-radius: 12px; background: #f3faf6; }
-.demo-credentials > div { display: grid; gap: 2px; }
-.demo-credentials > div strong { font-size: .86rem; }
-.demo-credentials > div small, .demo-credentials > small { font-size: .74rem; line-height: 1.4; }
-.demo-account { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px; background: white; color: var(--ink); text-align: left; }
-.demo-account:hover { border-color: #a4cdbd; background: #f7fcf9; }
-.demo-account > span:first-child { display: grid; gap: 2px; min-width: 0; }
-.demo-account strong { font-size: .79rem; }
-.demo-account small { overflow-wrap: anywhere; font-size: .72rem; }
-.demo-account > span:last-child { color: var(--teal); font-size: .76rem; font-weight: 650; white-space: nowrap; }
 @media (max-width: 720px) {
   .mobile-menu-toggle { display: inline-flex; }
   .sidebar nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: row; grid-auto-columns: initial; gap: 0; max-height: 0; overflow: hidden; opacity: 0; visibility: hidden; padding-top: 0; transition: max-height .28s ease, opacity .2s ease, padding .2s ease, visibility .2s; }

@@ -50,8 +50,10 @@ class AssetState(Input):
     note: str = Field(default="", max_length=500)
 
 
-def lock_asset(db, asset_id):
-    asset = one(db, "SELECT * FROM assets WHERE id=:id AND deleted_at IS NULL FOR UPDATE", id=asset_id)
+def lock_asset(db, asset_id, *, allow_deleted=False):
+    asset = one(db, """
+        SELECT * FROM assets WHERE id=:id AND (deleted_at IS NULL OR :allow_deleted) FOR UPDATE
+    """, id=asset_id, allow_deleted=allow_deleted)
     if not asset:
         missing("Equipment")
     return asset
@@ -141,13 +143,14 @@ def delete_asset(asset_id: int, user: User):
     require_role(user, "admin")
     with engine().begin() as db:
         asset = lock_asset(db, asset_id)
-        active = one(db, """
-            SELECT id FROM loans
-            WHERE asset_id=:id AND status IN ('pending', 'approved', 'checked_out')
-            LIMIT 1
-        """, id=asset_id)
-        if active:
-            raise HTTPException(409, "Resolve all open requests and loans before deleting this equipment.")
+        note = "Equipment removed from the catalog."
+        cancelled = rows(db, """
+            UPDATE loans SET status='cancelled', decision_note=:note
+            WHERE asset_id=:id AND status IN ('pending', 'approved')
+            RETURNING id
+        """, id=asset_id, note=note)
+        for loan in cancelled:
+            event(db, user, "cancel", asset=asset_id, loan=loan["id"], detail=note)
         photos = rows(db, "SELECT public_id FROM photos WHERE asset_id=:id", id=asset_id)
         query(db, "DELETE FROM photos WHERE asset_id=:id", id=asset_id)
         for photo in photos:
