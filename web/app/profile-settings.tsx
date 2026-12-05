@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { LoaderCircle, LogOut, Trash2, Upload, UserRound, UserX } from "lucide-react";
+import { LoaderCircle, Trash2, Upload, UserRound, UserX } from "lucide-react";
 import { signOut, type Auth, type User } from "@firebase/auth";
 import { api, errorText, title, type Profile } from "./lib";
 
@@ -78,12 +78,10 @@ export function ProfileSettings({ auth, user, profile, onPhotoChange, onDeleted 
         <div><dt>Email</dt><dd>{profile.email}</dd></div>
         <div><dt>Workspace role</dt><dd>{title(profile.role)}</dd></div>
         <div><dt>Sign-in method</dt><dd>{providers}</dd></div>
-        <div><dt>Firebase account ID</dt><dd>{user.uid}</dd></div>
       </dl>
     </section>
 
     {!confirmDelete ? <div className="profile-actions">
-      <button className="secondary" type="button" disabled={busy} onClick={() => void signOut(auth)}><LogOut size={16} /> Sign out</button>
       <button className="secondary danger" type="button" disabled={busy} onClick={() => setConfirmDelete(true)}><UserX size={16} /> Delete my account</button>
     </div> : <section className="profile-delete-confirm">
       <strong>Delete this account?</strong>
