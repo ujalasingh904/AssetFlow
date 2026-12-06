@@ -1,7 +1,7 @@
 "use client";
 
 import type { User } from "@firebase/auth";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { LoaderCircle, ArrowRight, Sparkles } from "lucide-react";
 import { useEffect, useRef, useState, type TextareaHTMLAttributes } from "react";
 import { api, errorText } from "./lib";
 
@@ -43,7 +43,7 @@ export function AiAssist({ user, path, label, disclosure, body, onApply }: Assis
 
   return <div className="ai-assist">
     <button type="button" className="text-button" disabled={busy || (body && body.notes.trim().length < 3)}
-      onClick={() => void generate()}><Sparkles size={15} /> {busy ? "Generating…" : label}</button>
+      onClick={() => void generate()}>{busy ? <LoaderCircle className="app-spinner" size={16} aria-hidden="true" /> : <Sparkles size={15} />} {busy ? "Generating…" : label}</button>
     <small>{disclosure}</small>
     {issue && <small role="alert">{issue}</small>}
     {draft && <div className="sub-panel stack" role="status">
@@ -150,7 +150,7 @@ export function EquipmentChat({ user, open, enabled }: {
               </span>
             </button>)}
           </article>)}
-          {busy && <div className="chat-typing" role="status"><span /><span /><span /> Finding useful matches…</div>}
+          {busy && <div className="inline-loading" role="status"><LoaderCircle className="app-spinner" size={16} aria-hidden="true" /> Finding useful matches…</div>}
           {issue && <div className="notice error" role="alert">{issue}</div>}
         </div>
         <form className="equipment-chat-composer" onSubmit={event => { event.preventDefault(); void send(); }}>
