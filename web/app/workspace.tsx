@@ -192,7 +192,7 @@ export function Workspace({ auth, user }: { auth: Auth; user: User }) {
       <Brand />
       <nav id="workspace-nav" className={mobileMenuOpen ? "mobile-nav-open" : ""} aria-label="Workspace">{tabs.filter(item => item.name !== "Members" || admin).map(({ name, icon: Icon }) =>
         <button key={name} className={tab === name ? "selected" : ""} aria-current={tab === name ? "page" : undefined}
-          onClick={() => navigate(name)}><Icon size={19} />{name}</button>)}
+          aria-label={name} onClick={() => navigate(name)}><Icon size={19} aria-hidden="true" /><span className="side-label">{name}</span></button>)}
         {mobileMenuOpen && <button type="button" className="workspace-sign-out" onClick={() => void signOut(auth).catch(error => setActionIssue(errorText(error)))}>Sign out</button>}
       </nav>
       <div className="side-bottom">
@@ -348,6 +348,7 @@ export function Workspace({ auth, user }: { auth: Auth; user: User }) {
 
     {profileOpen && <Dialog close={() => setProfileOpen(false)} title="Your profile">
       <ProfileSettings auth={auth} user={user} profile={profile}
+        onNameChange={name => setProfile(current => current ? { ...current, name } : current)}
         onPhotoChange={(photo_url, has_custom_avatar) => setProfile(current => current
           ? { ...current, photo_url, has_custom_avatar } : current)}
         onDeleted={() => setProfileOpen(false)} />
