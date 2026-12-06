@@ -33,7 +33,19 @@ export function errorText(error: unknown) {
     : error instanceof Error ? error.message : "Something went wrong.");
 }
 
-export async function api<T>(user: User, path: string, init: RequestInit = {}): Promise<T> {
+let pendingRequests = 0;
+const requestListeners = new Set<() => void>();
+
+export function subscribeToRequests(listener: () => void) {
+  requestListeners.add(listener);
+  return () => { requestListeners.delete(listener); };
+}
+
+export function getPendingRequests() {
+  return pendingRequests;
+}
+
+async function fetchApi<T>(user: User, path: string, init: RequestInit = {}): Promise<T> {
   if (!apiBase) throw new Error("The API URL is missing.");
   const headers = new Headers(init.headers);
   const token = await user.getIdToken(path === "/me");
@@ -47,7 +59,18 @@ export async function api<T>(user: User, path: string, init: RequestInit = {}): 
     throw new Error(typeof line === "string" ? line : "The API could not complete the request.");
   }
   if (path.split("?")[0] === "/loans/export") return await response.blob() as T;
-  return response.json();
+  return await response.json();
+}
+
+export async function api<T>(user: User, path: string, init: RequestInit = {}): Promise<T> {
+  pendingRequests++;
+  requestListeners.forEach(listener => listener());
+  try {
+    return await fetchApi<T>(user, path, init);
+  } finally {
+    pendingRequests--;
+    requestListeners.forEach(listener => listener());
+  }
 }
 
 export type Role = "borrower" | "staff" | "admin";
