@@ -94,9 +94,12 @@ export function SignIn({ auth, user, onVerified, configError }: {
             <div className="divider"><span>or continue with email</span></div>
           </>}
           <form className="stack" onSubmit={submit} key={mode}>
-            <label>Email address<input name="email" type="email" defaultValue={mode === "login" ? "singhujala2019@gmail.com" : ""} placeholder="you@example.com" autoComplete="email" required /></label>
+            <label>Email address<input name="email" type="email" defaultValue={mode === "login" ? "singhujala2019@gmail.com" : ""} placeholder="you@example.com" autoComplete="email" required />
+              {mode === "login" && <small>Admin access - singhujala2004@gmail.com</small>}
+            </label>
             {mode !== "reset" && <label>Password<input name="password" type="password" minLength={mode === "signup" ? 8 : undefined}
               placeholder={mode === "signup" ? "At least 8 characters" : "Enter your password"}
+              defaultValue={mode === "login" ? "Assettflow@123" : ""}
               autoComplete={mode === "signup" ? "new-password" : "current-password"} required /></label>}
             {mode === "login" && <button className="text-button self-end" type="button" onClick={() => { setMode("reset"); setMessage(""); setProblem(""); }}>Forgot password?</button>}
             <button className="primary" disabled={busy || !auth}>{busy ? "Please wait…" : mode === "login" ? "Sign in" : mode === "signup" ? "Create account" : "Send reset link"} <ArrowRight size={17} /></button>
