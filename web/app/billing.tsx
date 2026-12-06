@@ -1,5 +1,7 @@
 "use client";
 
+import { LoaderCircle } from "lucide-react";
+
 import { useEffect, useState } from "react";
 import type { User } from "@firebase/auth";
 import { WritingField } from "./ai-assist";
@@ -51,7 +53,8 @@ export function FinePanel({ user, profile, loanId }: Props & { loanId: number })
       <button type="button" className="text-button" onClick={() => setRevision(n => n+1)}>Refresh</button></div>
     {issue && <p role="alert" className="notice error">{issue}</p>}
     {message && <p role="status">{message}</p>}
-    {!bill && !issue && <small>Loading balance…</small>}
+    {busy && <small className="inline-loading" role="status"><LoaderCircle className="app-spinner" size={16} aria-hidden="true" /> Updating balance…</small>}
+    {!bill && !issue && <small className="inline-loading" role="status"><LoaderCircle className="app-spinner" size={16} aria-hidden="true" /> Loading balance…</small>}
     {bill && <>
       <p>{bill.days} late days × ₹100 = {money(bill.gross)} · Paid {money(bill.paid)} · Waived {money(bill.waived)}</p>
       <strong>Outstanding {money(bill.due)}</strong>
@@ -122,7 +125,7 @@ export function NotificationCenter({ user, onOpenLoan }: { user: User; onOpenLoa
     <div className="section-title"><h2>Inbox</h2>
       <button className="text-button" onClick={() => setRevision(n => n+1)}>Refresh</button></div>
       {error && <p role="alert" className="notice error">{error}</p>}
-      {!page && !error && <p>Loading notifications…</p>}
+      {!page && !error && <p className="inline-loading" role="status"><LoaderCircle className="app-spinner" size={16} aria-hidden="true" /> Loading notifications…</p>}
       {page?.items.length === 0 && <p>No notifications yet.</p>}
       <ul className="activity-list">{page?.items.map(n => <li key={n.kind + n.source} className={n.unread ? "notification-unread" : undefined}><div>
         {n.unread && <span className="notification-label">New notification</span>}
