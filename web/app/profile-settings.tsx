@@ -86,7 +86,7 @@ export function ProfileSettings({ auth, user, profile, onPhotoChange, onNameChan
           <input ref={input} className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Upload profile photo"
             onChange={event => void upload(event.currentTarget.files?.[0])} />
           <button className="secondary" type="button" disabled={busy} onClick={() => input.current?.click()}>
-            {busy ? <LoaderCircle className="animate-spin" size={16} /> : <Upload size={16} />} Upload photo</button>
+            {busy ? <LoaderCircle className="app-spinner" size={16} aria-hidden="true" /> : <Upload size={16} />} Upload photo</button>
           {profile.has_custom_avatar && <button className="text-button danger" type="button" disabled={busy} onClick={() => void removePhoto()}>
             <Trash2 size={15} /> Remove photo</button>}
         </div>
@@ -100,7 +100,7 @@ export function ProfileSettings({ auth, user, profile, onPhotoChange, onNameChan
           autoComplete="name" maxLength={80} required disabled={busy || confirmDelete} />
       </label>
       <button className="secondary" type="submit"
-        disabled={busy || confirmDelete || !name.trim() || name.trim() === profile.name}>Save name</button>
+        disabled={busy || confirmDelete || !name.trim() || name.trim() === profile.name}>{busy && <LoaderCircle className="app-spinner" size={16} aria-hidden="true" />} Save name</button>
     </form>
     <section className="profile-details">
       <h3>Account details</h3>
@@ -121,7 +121,7 @@ export function ProfileSettings({ auth, user, profile, onPhotoChange, onNameChan
       <div className="inline-actions">
         <button className="secondary" type="button" disabled={busy} onClick={() => setConfirmDelete(false)}>Keep account</button>
         <button className="delete-confirm" type="button" disabled={busy} onClick={() => void deleteAccount()}>
-          {busy ? <LoaderCircle className="spin" size={16} /> : <UserX size={16} />} Delete account
+          {busy ? <LoaderCircle className="app-spinner" size={16} aria-hidden="true" /> : <UserX size={16} />} Delete account
         </button>
       </div>
     </section>}
