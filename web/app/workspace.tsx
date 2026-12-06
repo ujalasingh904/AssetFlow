@@ -341,7 +341,7 @@ export function Workspace({ auth, user }: { auth: Auth; user: User }) {
               else await loadData();
             } catch (error) { setActionIssue(errorText(error)); }
             finally { setChangingRole(undefined); }
-          }}>{changingRole === deleteTarget.uid ? <><LoaderCircle className="spin" size={16} /> Deleting account…</> : <><Trash2 size={16} /> Delete account</>}</button>
+          }}>{changingRole === deleteTarget.uid ? <><LoaderCircle className="app-spinner" size={16} aria-hidden="true" /> Deleting account…</> : <><Trash2 size={16} /> Delete account</>}</button>
         </div>
       </div>
     </Dialog>}
@@ -378,5 +378,5 @@ export function Workspace({ auth, user }: { auth: Auth; user: User }) {
 }
 
 function Loading() {
-  return <div className="loading" role="status"><LoaderCircle size={19} className="animate-spin" /> Loading…</div>;
+  return <div className="loading" role="status"><LoaderCircle className="app-spinner" size={16} aria-hidden="true" /> Loading…</div>;
 }
