@@ -94,7 +94,7 @@ export function SignIn({ auth, user, onVerified, configError }: {
             <div className="divider"><span>or continue with email</span></div>
           </>}
           <form className="stack" onSubmit={submit} key={mode}>
-            <label>Email address<input name="email" type="email" placeholder="you@example.com" autoComplete="email" required /></label>
+            <label>Email address<input name="email" type="email" defaultValue={mode === "login" ? "singhujala2019@gmail.com" : ""} placeholder="you@example.com" autoComplete="email" required /></label>
             {mode !== "reset" && <label>Password<input name="password" type="password" minLength={mode === "signup" ? 8 : undefined}
               placeholder={mode === "signup" ? "At least 8 characters" : "Enter your password"}
               autoComplete={mode === "signup" ? "new-password" : "current-password"} required /></label>}
