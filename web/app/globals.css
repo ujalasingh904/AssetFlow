@@ -397,3 +397,38 @@ dialog::backdrop { background: #102826a6; }
 @media (max-width: 1024px) {
   .profile-actions .desktop-profile-sign-out { display: none; }
 }
+
+
+/* The desktop rail expands over the workspace so the page does not shift. */
+@media (width > 1024px) {
+  .shell { grid-template-columns: 72px minmax(0, 1fr); }
+  .sidebar {
+    z-index: 5;
+    width: 72px;
+    padding-inline: 10px;
+    overflow-x: hidden;
+    scrollbar-width: none;
+    transition: width .22s ease;
+  }
+  .sidebar:hover, .sidebar:has(:focus-visible) { width: 224px; }
+  .sidebar > .brand { margin-inline: 6px; white-space: nowrap; }
+  .sidebar > .brand > span, .sidebar nav svg { flex-shrink: 0; }
+  .sidebar nav button { padding-inline: 15px; white-space: nowrap; }
+  .sidebar .account { padding-inline: 4px; }
+  .sidebar:not(:hover):not(:has(:focus-visible)) > .brand { font-size: 0; }
+  .sidebar:not(:hover):not(:has(:focus-visible)) .side-label,
+  .sidebar:not(:hover):not(:has(:focus-visible)) .account > div { visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar { transition: none; }
+}
+
+dialog:has(.profile-settings) { overflow-x: hidden; }
+dialog:has(.profile-settings) .dialog-body,
+.profile-settings, .profile-card, .profile-details, .profile-name-form label { min-width: 0; }
+.profile-settings { width: 100%; overflow-wrap: anywhere; }
+.profile-name-form { justify-items: start; gap: 8px; }
+.profile-name-form label { display: grid; gap: 6px; width: 100%; }
+@media (max-width: 360px) {
+  .profile-card { flex-direction: column; }
+}
