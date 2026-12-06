@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Box, Check, ChevronRight, CircleHelp, PackageCheck, ShieldCheck } from "lucide-react";
+import { LoaderCircle, ArrowRight, Box, Check, ChevronRight, CircleHelp, PackageCheck, ShieldCheck } from "lucide-react";
 import {
   createUserWithEmailAndPassword, GoogleAuthProvider, reload, sendEmailVerification,
   sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut, type Auth, type User,
@@ -102,7 +102,7 @@ export function SignIn({ auth, user, onVerified, configError }: {
               defaultValue={mode === "login" ? "Assettflow@123" : ""}
               autoComplete={mode === "signup" ? "new-password" : "current-password"} required /></label>}
             {mode === "login" && <button className="text-button self-end" type="button" onClick={() => { setMode("reset"); setMessage(""); setProblem(""); }}>Forgot password?</button>}
-            <button className="primary" disabled={busy || !auth}>{busy ? "Please wait…" : mode === "login" ? "Sign in" : mode === "signup" ? "Create account" : "Send reset link"} <ArrowRight size={17} /></button>
+            <button className="primary" disabled={busy || !auth}>{busy ? "Please wait…" : mode === "login" ? "Sign in" : mode === "signup" ? "Create account" : "Send reset link"} {busy ? <LoaderCircle className="app-spinner" size={16} aria-hidden="true" /> : <ArrowRight size={17} />}</button>
           </form>
           <div className="auth-switch">{mode === "login" && "New to AssetFlow? "}
             <button className="text-button" type="button" onClick={() => {
