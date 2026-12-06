@@ -140,7 +140,7 @@ export function EquipmentDetails({ asset, profile, user, refresh, notify, onDele
       <WritingField label="What do you need it for?" task="purpose" enabled={profile.ai_enabled} user={user} name="purpose" required minLength={3} maxLength={500} placeholder="Describe your intended use" />
       <div className="notice"><strong>Late return policy</strong><p>A fine of ₹100 per calendar day starts the day after the due date and continues until staff record the return.</p></div>
       <label className="checkbox"><input type="checkbox" required /> I understand the ₹100-per-day late return charge.</label>
-      <button className="primary" disabled={busy}>Submit request {busy ? <LoaderCircle className="app-spinner" size={16} aria-hidden="true" /> : <ArrowRight size={17} />}</button>
+      <button className="primary" disabled={busy}>{busy ? <><LoaderCircle className="app-spinner" size={16} aria-hidden="true" /> Submitting request…</> : <>Submit request <ArrowRight size={17} /></>}</button>
     </form>}
     {requested && <div className="notice success"><Check size={16} /> Request submitted. Follow its status in Loans.</div>}
   </div>;
