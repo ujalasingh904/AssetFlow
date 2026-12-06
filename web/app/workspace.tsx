@@ -257,7 +257,7 @@ export function Workspace({ auth, user }: { auth: Auth; user: User }) {
             label="Summarize my dashboard" disclosure="Uses inventory counts and loan totals visible to your role." />}
           <section className="group">
             <div className="section-title"><h2>Equipment</h2><button className="text-button" onClick={() => navigate("Equipment")}>View catalog <ArrowRight size={16} /></button></div>
-            {busy ? <Loading /> : assetPage.items.length ? <div className="inventory-grid">{assetPage.items.slice(0, 3).map(asset =>
+            {busy ? <Loading /> : assetPage.items.length ? <div className="inventory-grid overview-inventory-grid">{assetPage.items.slice(0, 5).map(asset =>
               <AssetCard key={asset.id} asset={asset} open={() => setView({ kind: "equipment", asset })} />)}</div>
               : <Empty title="No equipment yet" message={admin ? "Add your first item, then upload a photo to publish it." : "Published equipment will appear here."} />}
           </section>
