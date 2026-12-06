@@ -436,3 +436,8 @@ dialog:has(.profile-settings) .dialog-body,
 @media (min-width: 1440px) {
   .overview-inventory-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
+
+.app-spinner { flex-shrink: 0; animation: app-spinner-turn .8s linear infinite; }
+.inline-loading { display: inline-flex; align-items: center; gap: 8px; }
+@keyframes app-spinner-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .app-spinner { animation: none; } }
