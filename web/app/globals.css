@@ -432,3 +432,7 @@ dialog:has(.profile-settings) .dialog-body,
 @media (max-width: 360px) {
   .profile-card { flex-direction: column; }
 }
+
+@media (min-width: 1440px) {
+  .overview-inventory-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
