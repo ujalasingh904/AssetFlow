@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Camera, Check, ImagePlus, Sparkles, Trash2, X } from "lucide-react";
+import { LoaderCircle, ArrowLeft, ArrowRight, Camera, Check, ImagePlus, Sparkles, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { AiAssist, WritingField } from "./ai-assist";
 import { FinePanel } from "./billing";
@@ -89,7 +89,7 @@ export function EquipmentDetails({ asset, profile, user, refresh, notify, onDele
       <h3>Equipment photos</h3>
       <form className="upload-row" onSubmit={upload}>
         <label><span className="sr-only">Choose an equipment photo</span><input name="file" type="file" accept="image/jpeg,image/png,image/webp" required /></label>
-        <button type="submit" className="secondary" disabled={busy || asset.photos.length >= 6}><ImagePlus size={16} /> Upload</button>
+        <button type="submit" className="secondary" disabled={busy || asset.photos.length >= 6}>{busy ? <LoaderCircle className="app-spinner" size={16} aria-hidden="true" /> : <ImagePlus size={16} />} Upload</button>
       </form>
       <small>JPG, PNG or WebP. Up to 3 MB each. The cover is the first image in the gallery.</small>
       {selected && <div className="inline-actions">
@@ -113,7 +113,7 @@ export function EquipmentDetails({ asset, profile, user, refresh, notify, onDele
             try { await onDelete(); }
             catch (error) { setProblem(errorText(error)); }
             finally { setBusy(false); }
-          }}>{busy ? "Deleting…" : "Delete equipment"}</button>
+          }}>{busy ? <><LoaderCircle className="app-spinner" size={16} aria-hidden="true" /> Deleting…</> : "Delete equipment"}</button>
         </div>
       </div>}
       {!asset.published && !asset.photos.length && <small>Add a photo to make this draft eligible for publishing.</small>}
@@ -140,7 +140,7 @@ export function EquipmentDetails({ asset, profile, user, refresh, notify, onDele
       <WritingField label="What do you need it for?" task="purpose" enabled={profile.ai_enabled} user={user} name="purpose" required minLength={3} maxLength={500} placeholder="Describe your intended use" />
       <div className="notice"><strong>Late return policy</strong><p>A fine of ₹100 per calendar day starts the day after the due date and continues until staff record the return.</p></div>
       <label className="checkbox"><input type="checkbox" required /> I understand the ₹100-per-day late return charge.</label>
-      <button className="primary" disabled={busy}>Submit request <ArrowRight size={17} /></button>
+      <button className="primary" disabled={busy}>Submit request {busy ? <LoaderCircle className="app-spinner" size={16} aria-hidden="true" /> : <ArrowRight size={17} />}</button>
     </form>}
     {requested && <div className="notice success"><Check size={16} /> Request submitted. Follow its status in Loans.</div>}
   </div>;
@@ -169,7 +169,7 @@ export function EditEquipment({ asset, user, aiEnabled, saved }: { aiEnabled: bo
     </div>
     <label>Location<input name="location" defaultValue={asset?.location} minLength={2} maxLength={80} placeholder="Studio A" required /></label>
     <WritingField label="Description" task="description" user={user} enabled={aiEnabled} name="description" initial={asset?.description} maxLength={1500} placeholder="What’s included and anything a borrower should know" />
-    <button className="primary" disabled={busy}>{busy ? "Saving…" : asset ? "Save equipment" : "Create draft and add photo"} <ArrowRight size={17} /></button>
+    <button className="primary" disabled={busy}>{busy ? "Saving…" : asset ? "Save equipment" : "Create draft and add photo"} {busy ? <LoaderCircle className="app-spinner" size={16} aria-hidden="true" /> : <ArrowRight size={17} />}</button>
   </form>;
 }
 
