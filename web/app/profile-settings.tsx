@@ -1,14 +1,16 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { LoaderCircle, Trash2, Upload, UserRound, UserX } from "lucide-react";
-import { signOut, type Auth, type User } from "@firebase/auth";
+import { signOut, updateProfile, type Auth, type User } from "@firebase/auth";
 import { api, errorText, title, type Profile } from "./lib";
 
-export function ProfileSettings({ auth, user, profile, onPhotoChange, onDeleted }: {
+export function ProfileSettings({ auth, user, profile, onPhotoChange, onNameChange, onDeleted }: {
   auth: Auth; user: User; profile: Profile; onPhotoChange: (url: string | null, custom: boolean) => void;
+  onNameChange: (name: string) => void;
   onDeleted: () => void;
 }) {
+  const [name, setName] = useState(profile.name);
   const input = useRef<HTMLInputElement>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -16,6 +18,27 @@ export function ProfileSettings({ auth, user, profile, onPhotoChange, onDeleted 
   const [message, setMessage] = useState("");
   const providers = user.providerData.map(provider => provider.providerId === "google.com" ? "Google" :
     provider.providerId === "password" ? "Email and password" : provider.providerId).join(", ") || "Firebase";
+
+  async function saveName(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const displayName = name.trim();
+    if (!displayName || busy || displayName === profile.name) return;
+    setBusy(true);
+    setIssue("");
+    setMessage("");
+    try {
+      await updateProfile(user, { displayName });
+      await user.getIdToken(true);
+      const updated = await api<Profile>(user, "/me");
+      onNameChange(updated.name);
+      setName(updated.name);
+      setMessage("Name updated.");
+    } catch (error) {
+      setIssue(errorText(error));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function upload(file?: File) {
     if (!file) return;
@@ -71,10 +94,17 @@ export function ProfileSettings({ auth, user, profile, onPhotoChange, onDeleted 
       </div>
     </section>
 
+    <form className="profile-name-form stack" onSubmit={saveName}>
+      <label>Display name
+        <input value={name} onChange={event => setName(event.target.value)}
+          autoComplete="name" maxLength={80} required disabled={busy || confirmDelete} />
+      </label>
+      <button className="secondary" type="submit"
+        disabled={busy || confirmDelete || !name.trim() || name.trim() === profile.name}>Save name</button>
+    </form>
     <section className="profile-details">
       <h3>Account details</h3>
       <dl>
-        <div><dt>Name</dt><dd>{profile.name}</dd></div>
         <div><dt>Email</dt><dd>{profile.email}</dd></div>
         <div><dt>Workspace role</dt><dd>{title(profile.role)}</dd></div>
         <div><dt>Sign-in method</dt><dd>{providers}</dd></div>
