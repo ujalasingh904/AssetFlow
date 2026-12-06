@@ -1,5 +1,7 @@
 "use client";
 
+import { LoaderCircle } from "lucide-react";
+
 import { onIdTokenChanged, type Auth, type User } from "@firebase/auth";
 import { useEffect, useState } from "react";
 import { Workspace } from "./workspace";
@@ -26,7 +28,7 @@ export default function Page() {
       setReady(true);
     }
   }, []);
-  if (!ready) return <main className="boot"><Brand /><p role="status">Loading workspace…</p></main>;
+  if (!ready) return <main className="boot"><Brand /><p className="inline-loading" role="status"><LoaderCircle className="app-spinner" size={16} aria-hidden="true" /> Loading workspace…</p></main>;
   if (!auth || !user || !verified) {
     return <SignIn auth={auth} user={user} onVerified={() => setVerified(true)} configError={configError} />;
   }
